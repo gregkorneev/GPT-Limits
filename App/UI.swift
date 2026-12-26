@@ -1,8 +1,10 @@
 import SwiftUI
-import OSLog
+import Combine
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    let status = StatusItems()
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         Self.updateDock(UserDefaults.standard.bool(forKey: "showDock"))
     }
@@ -22,27 +24,13 @@ struct GPTLimitsApp: App {
 
     var body: some Scene {
         Window("GPT Limits", id: "dashboard") {
-            Dashboard(monitor: monitor)
+            MainContent(monitor: monitor, status: delegate.status)
         }
         .defaultSize(width: 760, height: 460)
         .windowResizability(.contentMinSize)
         .defaultLaunchBehavior(.presented)
         .restorationBehavior(.disabled)
         .keyboardShortcut("1", modifiers: .command)
-
-        MenuBarExtra {
-            ProfilePanel(profile: .work, monitor: monitor)
-        } label: {
-            StatusLabel(profile: .work, monitor: monitor)
-        }
-        .menuBarExtraStyle(.window)
-
-        MenuBarExtra {
-            ProfilePanel(profile: .plus, monitor: monitor)
-        } label: {
-            StatusLabel(profile: .plus, monitor: monitor)
-        }
-        .menuBarExtraStyle(.window)
 
         Settings {
             DisplaySettings()
@@ -52,8 +40,8 @@ struct GPTLimitsApp: App {
 }
 
 extension Profile {
-    var symbol: String { self == .work ? "briefcase.fill" : "person.fill" }
-    var tint: Color { self == .work ? .blue : .purple }
+    var symbol: String { isPrimary ? "briefcase.fill" : "person.fill" }
+    var tint: Color { isPrimary ? .blue : .purple }
 }
 
 extension LimitWindow {
@@ -69,38 +57,106 @@ extension LimitWindow {
     }
 }
 
-private struct StatusLabel: View {
-    let profile: Profile
-    @ObservedObject var monitor: Monitor
-    @AppStorage("compactLabels") private var compact = false
-    @AppStorage("showWeek") private var showWeek = false
+@MainActor
+final class StatusItems {
+    private var items: [NSStatusItem] = []
+    private var subscriptions = Set<AnyCancellable>()
+    private let panel = NSPopover()
+    private var showDashboard: () -> Void = {}
+    private var showSettings: () -> Void = {}
+    private weak var monitor: Monitor?
+
+    func attach(_ monitor: Monitor, dashboard: @escaping () -> Void, settings: @escaping () -> Void) {
+        showDashboard = dashboard
+        showSettings = settings
+        guard self.monitor !== monitor else { return }
+        self.monitor = monitor
+        monitor.$profiles.sink { [weak self] profiles in
+            self?.rebuild(profiles)
+        }.store(in: &subscriptions)
+        monitor.objectWillChange.receive(on: RunLoop.main).sink { [weak self] in
+            self?.update()
+        }.store(in: &subscriptions)
+        NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
+            .receive(on: RunLoop.main).sink { [weak self] _ in self?.update() }
+            .store(in: &subscriptions)
+    }
+
+    private func rebuild(_ profiles: [Profile]) {
+        panel.performClose(nil)
+        items.forEach { NSStatusBar.system.removeStatusItem($0) }
+        items = (0..<max(1, profiles.count)).map { index in
+            let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+            item.button?.tag = index
+            item.button?.target = self
+            item.button?.action = #selector(toggle(_:))
+            item.button?.title = "GPT Limits"
+            return item
+        }
+        Task { @MainActor in update() }
+    }
+
+    private func update() {
+        guard let monitor else { return }
+        let defaults = UserDefaults.standard
+        let period = defaults.bool(forKey: "showWeek") ? 10080 : 300
+        for (item, profile) in zip(items, monitor.profiles) {
+            guard let button = item.button else { continue }
+            let windows = monitor.data[profile]?.windows ?? []
+            let limit = windows.first { $0.minutes == period } ?? windows.first
+            let value = limit.map { "\($0.remaining)%" } ?? "…"
+            let title = defaults.bool(forKey: "compactLabels") ? "" : String(profile.title.prefix(16)) + " "
+            button.image = NSImage(systemSymbolName: profile.symbol, accessibilityDescription: profile.title)
+            button.imagePosition = .imageLeading
+            button.title = title + value + (monitor.errors[profile] == nil ? "" : "!")
+            button.toolTip = profile.title
+        }
+    }
+
+    @objc private func toggle(_ sender: NSStatusBarButton) {
+        guard let monitor else { return }
+        if panel.isShown {
+            let same = current == sender.tag
+            panel.performClose(nil)
+            if same { return }
+        }
+        guard monitor.profiles.indices.contains(sender.tag) else { showDashboard(); return }
+        current = sender.tag
+        let view = ProfilePanel(profile: monitor.profiles[sender.tag], monitor: monitor,
+            dashboard: { [weak self] in self?.panel.performClose(nil); self?.showDashboard() },
+            settings: { [weak self] in self?.panel.performClose(nil); self?.showSettings() })
+        panel.behavior = .transient
+        panel.contentViewController = NSHostingController(rootView: view)
+        panel.show(relativeTo: sender.bounds, of: sender, preferredEdge: .minY)
+    }
+
+    private var current: Int?
+}
+
+private struct MainContent: View {
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
+    let monitor: Monitor
+    let status: StatusItems
 
     var body: some View {
-        let windows = monitor.data[profile]?.windows ?? []
-        let limit = windows.first { $0.minutes == (showWeek ? 10_080 : 300) } ?? windows.first
-        let value = limit.map { "\($0.remaining)%" } ?? "…"
-        let failed = monitor.errors[profile] != nil
-        HStack(spacing: 4) {
-            Image(systemName: profile.symbol)
-            if !compact { Text(profile.title) }
-            Text(failed ? (limit == nil ? "!" : value + "!") : value).monospacedDigit()
+        Dashboard(monitor: monitor).onAppear {
+            status.attach(monitor, dashboard: { [openWindow] in
+                NSApp.activate(ignoringOtherApps: true)
+                openWindow(id: "dashboard")
+            }, settings: { [openSettings] in
+                NSApp.activate(ignoringOtherApps: true)
+                openSettings()
+            })
         }
-        #if DEBUG
-        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { event in
-            guard (event.object as? NSWindow)?.title == "GPT Limits" else { return }
-            Logger().notice("Dashboard closing, active status label: \(profile.rawValue, privacy: .public)")
-        }
-        #endif
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(profile.title), \(failed ? "Ошибка обновления" : value)")
     }
 }
 
 private struct ProfilePanel: View {
     let profile: Profile
     @ObservedObject var monitor: Monitor
-    @Environment(\.openSettings) private var openSettings
-    @Environment(\.openWindow) private var openWindow
+    let dashboard: () -> Void
+    let settings: () -> Void
     @State private var launchError = false
 
     var body: some View {
@@ -168,8 +224,7 @@ private struct ProfilePanel: View {
             }
 
             Button {
-                openWindow(id: "dashboard")
-                NSApp.activate(ignoringOtherApps: true)
+                dashboard()
             } label: {
                 Label("Открыть GPT Limits", systemImage: "macwindow")
                     .frame(maxWidth: .infinity)
@@ -188,9 +243,9 @@ private struct ProfilePanel: View {
                     }
                     .buttonStyle(.glassProminent)
                     .tint(profile.tint)
+                    .disabled(monitor.isCustom(profile))
                     Button {
-                        NSApp.activate(ignoringOtherApps: true)
-                        openSettings()
+                        settings()
                     } label: {
                         Image(systemName: "gearshape")
                     }

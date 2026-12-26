@@ -6,37 +6,73 @@ struct Dashboard: View {
 
     var body: some View {
         GeometryReader { geometry in
-            ScrollView {
-                GlassEffectContainer(spacing: 12) {
-                    HStack(alignment: .top, spacing: 20) {
-                        ForEach(Profile.allCases, id: \.self) { profile in
-                            account(profile)
-                                .frame(maxWidth: .infinity, minHeight: max(320, geometry.size.height - 48))
-                                .glassEffect(.regular, in: .rect(cornerRadius: 26))
+            if monitor.profiles.isEmpty && monitor.scanning {
+                ProgressView("Поиск профилей…").frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if monitor.profiles.isEmpty {
+                ContentUnavailableView {
+                    Label(monitor.hasClient ? "Профили не найдены" : "Нужен совместимый клиент", systemImage: "person.crop.circle.badge.questionmark")
+                } description: {
+                    Text(monitor.hasClient
+                        ? "Войдите в ChatGPT и повторите поиск или выберите папку профиля Codex."
+                        : "Установите или обновите ChatGPT или Codex со встроенным клиентом Codex CLI, затем повторите поиск.")
+                } actions: {
+                    Button("Повторить поиск") { monitor.rescan() }
+                        .buttonStyle(.glassProminent)
+                    Button("Выбрать папку…") { monitor.addFolder() }
+                        .disabled(!monitor.hasClient)
+                        .buttonStyle(.glass)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                let capacity = max(1, Int((geometry.size.width - 28) / 340))
+                let count = min(monitor.profiles.count, capacity)
+                let columns = Array(repeating: GridItem(.flexible(), spacing: 20), count: count)
+                let height = monitor.profiles.count == count ? max(320, geometry.size.height - 48) : 320
+                ScrollView {
+                    GlassEffectContainer(spacing: 12) {
+                        LazyVGrid(columns: columns, spacing: 20) {
+                            ForEach(monitor.profiles, id: \.self) { profile in
+                                account(profile)
+                                    .frame(maxWidth: .infinity, minHeight: height)
+                                    .glassEffect(.regular, in: .rect(cornerRadius: 26))
+                            }
                         }
                     }
+                    .padding(24)
                 }
-                .padding(24)
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .scrollBounceBehavior(.basedOnSize)
         }
         .background {
             LinearGradient(colors: [.blue.opacity(0.16), .clear, .purple.opacity(0.14)],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
                 .ignoresSafeArea()
         }
-        .frame(minWidth: 700, minHeight: 370)
+        .frame(minWidth: 460, minHeight: 370)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button {
-                    for profile in Profile.allCases { monitor.refresh(profile) }
+                    monitor.addFolder()
                 } label: {
-                    Label("Обновить оба профиля", systemImage: "arrow.clockwise")
+                    Label("Добавить папку профиля…", systemImage: "folder.badge.plus")
+                }
+                .disabled(!monitor.hasClient)
+                .help("Выбрать папку профиля Codex")
+                Button {
+                    monitor.rescan()
+                } label: {
+                    Label("Найти профили", systemImage: "magnifyingglass")
+                }
+                .help("Повторить поиск профилей")
+                Button {
+                    for profile in monitor.profiles { monitor.refresh(profile) }
+                } label: {
+                    Label("Обновить лимиты", systemImage: "arrow.clockwise")
                         .symbolEffect(.rotate, isActive: !monitor.busy.isEmpty)
                 }
                 .keyboardShortcut("r")
-                .disabled(!monitor.busy.isEmpty)
-                .help("Обновить оба профиля")
+                .disabled(monitor.profiles.isEmpty || !monitor.busy.isEmpty)
+                .help("Обновить лимиты")
                 Button {
                     openSettings()
                 } label: {
@@ -54,9 +90,22 @@ struct Dashboard: View {
                 Label(profile.title, systemImage: profile.symbol)
                     .font(.title.bold())
                     .foregroundStyle(profile.tint)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .help(profile.title)
                 Spacer()
                 if monitor.busy.contains(profile) {
                     ProgressView().controlSize(.small)
+                }
+                if monitor.isCustom(profile) {
+                    Menu {
+                        Button("Убрать из мониторинга") { monitor.remove(profile) }
+                    } label: {
+                        Label("Управление профилем", systemImage: "ellipsis.circle")
+                    }
+                    .labelStyle(.iconOnly)
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
                 }
             }
             Divider()

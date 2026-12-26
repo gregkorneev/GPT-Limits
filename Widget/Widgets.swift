@@ -1,53 +1,81 @@
+import AppIntents
 import SwiftUI
 import WidgetKit
 
+extension WidgetProfile: AppEntity {
+    static var typeDisplayRepresentation: TypeDisplayRepresentation { "Профиль" }
+    static var defaultQuery: ProfileQuery { ProfileQuery() }
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(title)") }
+}
+
+struct ProfileQuery: EntityQuery {
+    func entities(for identifiers: [String]) async throws -> [WidgetProfile] {
+        Cache.profiles().filter { identifiers.contains($0.id) }
+    }
+
+    func suggestedEntities() async throws -> [WidgetProfile] { Cache.profiles() }
+    func defaultResult() async -> WidgetProfile? { Cache.profiles().first }
+}
+
+struct SelectProfile: WidgetConfigurationIntent {
+    static var title: LocalizedStringResource { "Выбор профиля" }
+    @Parameter(title: "Профиль") var profile: WidgetProfile?
+}
+
 private struct QuotaEntry: TimelineEntry {
     let date: Date
+    let profile: WidgetProfile?
     let snapshot: Snapshot?
 }
 
-private struct QuotaProvider: TimelineProvider {
-    let profile: Profile
-
+private struct QuotaProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> QuotaEntry {
         let now = Date()
-        return QuotaEntry(date: now, snapshot: Snapshot(windows: [
+        let example = WidgetProfile(id: "preview", title: "ChatGPT", isPrimary: true)
+        return QuotaEntry(date: now, profile: example, snapshot: Snapshot(windows: [
             LimitWindow(minutes: 300, remaining: 82, reset: now.addingTimeInterval(7200)),
             LimitWindow(minutes: 10080, remaining: 61, reset: now.addingTimeInterval(172800))
         ], updated: now))
     }
 
-    func getSnapshot(in context: Context, completion: @escaping (QuotaEntry) -> Void) {
-        completion(context.isPreview ? placeholder(in: context) : current())
+    func snapshot(for configuration: SelectProfile, in context: Context) async -> QuotaEntry {
+        context.isPreview ? placeholder(in: context) : current(configuration)
     }
 
-    private func current() -> QuotaEntry {
-        QuotaEntry(date: Date(), snapshot: Cache.read(profile))
+    private func current(_ configuration: SelectProfile) -> QuotaEntry {
+        let profiles = Cache.profiles()
+        let selected: WidgetProfile?
+        if let id = configuration.profile?.id {
+            selected = profiles.first { $0.id == id }
+        } else {
+            selected = profiles.first
+        }
+        return QuotaEntry(date: Date(), profile: selected, snapshot: selected.flatMap { Cache.read($0) })
     }
 
-    func getTimeline(in context: Context, completion: @escaping (Timeline<QuotaEntry>) -> Void) {
-        let entry = current()
+    func timeline(for configuration: SelectProfile, in context: Context) async -> Timeline<QuotaEntry> {
+        let entry = current(configuration)
         let refresh = entry.date.addingTimeInterval(900)
-        // Expire old percentages locally even when WidgetKit delays a reload.
         let resets = entry.snapshot?.windows.compactMap(\.reset).filter { $0 > entry.date } ?? []
-        let changes = Set(resets).sorted().map { QuotaEntry(date: $0, snapshot: entry.snapshot) }
-        completion(Timeline(entries: [entry] + changes, policy: .after(min(refresh, changes.first?.date ?? refresh))))
+        let changes = Set(resets).sorted().map {
+            QuotaEntry(date: $0, profile: entry.profile, snapshot: entry.snapshot)
+        }
+        return Timeline(entries: [entry] + changes, policy: .after(min(refresh, changes.first?.date ?? refresh)))
     }
 }
 
 private struct QuotaView: View {
-    let profile: Profile
     let entry: QuotaEntry
     @Environment(\.widgetFamily) private var family
     @Environment(\.widgetRenderingMode) private var mode
 
     private var accent: Color {
-        mode == .fullColor ? (profile == .work ? .blue : .purple) : .primary
+        mode == .fullColor ? (entry.profile?.isPrimary == true ? .blue : .purple) : .primary
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Label(profile.title, systemImage: profile == .work ? "briefcase.fill" : "person.fill")
+            Label(entry.profile?.title ?? "GPT Limits", systemImage: entry.profile?.isPrimary == true ? "briefcase.fill" : "person.fill")
                 .font(.headline)
                 .foregroundStyle(accent)
                 .widgetAccentable()
@@ -111,28 +139,14 @@ private struct QuotaView: View {
     }
 }
 
-@MainActor
-private func configuration(_ profile: Profile) -> some WidgetConfiguration {
-    StaticConfiguration(kind: "GPTLimits.\(profile.rawValue)", provider: QuotaProvider(profile: profile)) {
-        QuotaView(profile: profile, entry: $0)
-    }
-    .configurationDisplayName(Text("GPT Limits · \(profile.title)"))
-    .description("Остаток лимитов профиля и время до сброса в среднем виджете.")
-    .supportedFamilies([.systemSmall, .systemMedium])
-}
-
-private struct WorkWidget: Widget {
-    var body: some WidgetConfiguration { configuration(.work) }
-}
-
-private struct PlusWidget: Widget {
-    var body: some WidgetConfiguration { configuration(.plus) }
-}
-
 @main
-struct LimitsWidgets: WidgetBundle {
-    var body: some Widget {
-        WorkWidget()
-        PlusWidget()
+struct LimitsWidgets: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "GPTLimits.profile", intent: SelectProfile.self, provider: QuotaProvider()) {
+            QuotaView(entry: $0)
+        }
+        .configurationDisplayName("GPT Limits")
+        .description("Выберите профиль в настройках виджета, чтобы видеть остаток лимитов и время сброса.")
+        .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
