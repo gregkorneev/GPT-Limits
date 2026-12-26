@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct Dashboard: View {
+    @State private var editing: Profile?
     @ObservedObject var monitor: Monitor
     @Environment(\.openSettings) private var openSettings
 
@@ -49,6 +50,11 @@ struct Dashboard: View {
                 .ignoresSafeArea()
         }
         .frame(minWidth: 460, minHeight: 370)
+        .sheet(item: $editing) { profile in
+            ProfileEditor(profile: profile) { title, symbol in
+                monitor.customize(profile, title: title, symbol: symbol)
+            }
+        }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button {
@@ -84,15 +90,24 @@ struct Dashboard: View {
     }
 
     private func account(_ profile: Profile) -> some View {
+        let display = profile.widget
         let snapshot = monitor.data[profile]
         return VStack(alignment: .leading, spacing: 18) {
             HStack {
-                Label(profile.title, systemImage: profile.symbol)
-                    .font(.title.bold())
-                    .foregroundStyle(profile.tint)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .help(profile.title)
+                Button {
+                    editing = profile
+                } label: {
+                    HStack(spacing: 8) {
+                        Label(display.title, systemImage: display.symbol)
+                            .font(.title.bold())
+                            .foregroundStyle(profile.tint)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Image(systemName: "pencil").foregroundStyle(.secondary)
+                    }
+                }
+                .buttonStyle(.plain)
+                .help("Изменить название и значок — \(display.title)")
                 Spacer()
                 if monitor.busy.contains(profile) {
                     ProgressView().controlSize(.small)
@@ -129,5 +144,81 @@ struct Dashboard: View {
             }
         }
         .padding(24)
+    }
+}
+
+private struct ProfileEditor: View {
+    let profile: Profile
+    let save: (String, String) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var title: String
+    @State private var symbol: String
+
+    private static let symbols = [
+        "briefcase.fill", "person.fill", "person.2.fill", "house.fill", "building.2.fill", "graduationcap.fill",
+        "laptopcomputer", "terminal.fill", "chevron.left.forwardslash.chevron.right", "cpu.fill", "gearshape.fill", "hammer.fill",
+        "brain.head.profile", "bubble.left.fill", "lightbulb.fill", "sparkles", "bolt.fill", "star.fill",
+        "heart.fill", "flame.fill", "leaf.fill", "pawprint.fill", "moon.fill", "sun.max.fill"
+    ]
+
+    init(profile: Profile, save: @escaping (String, String) -> Void) {
+        self.profile = profile
+        self.save = save
+        let display = profile.widget
+        _title = State(initialValue: display.title)
+        _symbol = State(initialValue: display.symbol)
+    }
+
+    var body: some View {
+        let name = symbol.trimmingCharacters(in: .whitespacesAndNewlines)
+        let valid = NSImage(systemSymbolName: name, accessibilityDescription: nil) != nil
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Оформление профиля").font(.title2.bold())
+            HStack {
+                Image(systemName: valid ? name : "questionmark.circle")
+                    .font(.title2).foregroundStyle(profile.tint).frame(width: 36)
+                TextField(profile.title, text: $title)
+                    .accessibilityLabel("Название профиля")
+            }
+            Text("SF Symbols").font(.headline)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 8) {
+                ForEach(Self.symbols, id: \.self) { item in
+                    Button { symbol = item } label: {
+                        Image(systemName: item)
+                            .font(.title3)
+                            .frame(maxWidth: .infinity, minHeight: 34)
+                            .background(name == item ? profile.tint.opacity(0.25) : .clear, in: .rect(cornerRadius: 8))
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(item)
+                    .accessibilityLabel(item)
+                    .accessibilityAddTraits(name == item ? .isSelected : [])
+                }
+            }
+            VStack(alignment: .leading, spacing: 5) {
+                TextField("Имя символа, например book.fill", text: $symbol)
+                    .autocorrectionDisabled()
+                Text(valid ? "Можно ввести имя другого символа из SF Symbols." : "Такого символа нет в этой версии macOS.")
+                    .font(.caption).foregroundStyle(valid ? Color.secondary : .orange)
+            }
+            Divider()
+            HStack {
+                Button("По умолчанию") {
+                    title = profile.title
+                    symbol = profile.defaultSymbol
+                }
+                Spacer()
+                Button("Отмена") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Сохранить") {
+                    save(title, name)
+                    dismiss()
+                }
+                .disabled(!valid)
+                .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(24)
+        .frame(width: 420)
     }
 }

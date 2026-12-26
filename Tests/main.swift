@@ -45,3 +45,19 @@ precondition(many.map(\.title) == ["ChatGPT", "Secondary", "Custom"])
 precondition(Set(many.map(\.id)).count == 3 && many[0].id == single[0].id)
 precondition(!Discovery.trustedCLI("/bin/ls"))
 print("Parser, discovery and profile checks passed")
+
+let suite = "ProfileTests." + UUID().uuidString
+let defaults = UserDefaults(suiteName: suite)!
+defer { defaults.removePersistentDomain(forName: suite) }
+let original = single[0].presentation(in: defaults)
+precondition(original.symbol == "briefcase.fill")
+single[0].saveAppearance(title: "  Работа 🚀  ", symbol: "book.fill", in: defaults)
+let renamed = discover()[0].presentation(in: defaults)
+precondition(renamed.id == original.id && renamed.title == "Работа 🚀" && renamed.symbol == "book.fill")
+let secondary = many[1].presentation(in: defaults)
+precondition(secondary.title == "Secondary" && secondary.symbol == "person.fill")
+let legacy = try JSONDecoder().decode(WidgetProfile.self, from: Data(#"{"id":"old","title":"Personal","isPrimary":false}"#.utf8))
+precondition(legacy.symbol == "person.fill")
+single[0].saveAppearance(title: "  ", symbol: original.symbol, in: defaults)
+precondition(single[0].presentation(in: defaults) == original)
+print("Profile appearance checks passed")

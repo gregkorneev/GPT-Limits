@@ -4,6 +4,9 @@ struct WidgetProfile: Codable, Hashable, Sendable, Identifiable {
     let id: String
     let title: String
     let isPrimary: Bool
+    var customSymbol: String?
+    static func defaultSymbol(isPrimary: Bool) -> String { isPrimary ? "briefcase.fill" : "person.fill" }
+    var symbol: String { customSymbol ?? Self.defaultSymbol(isPrimary: isPrimary) }
 }
 
 struct Snapshot: Codable, Sendable {
