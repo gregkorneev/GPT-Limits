@@ -2,3 +2,24 @@
 .build/
 xcuserdata/
 *.xcuserstate
+
+# Local profiles, credentials and diagnostics
+.codex/
+auth.json
+profile.json
+profiles.json
+config.toml
+*.jsonl
+*.log
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.p8
+*.mobileprovision
+*.provisionprofile
+*.app/
+*.dSYM/
+*.zip
+*.dmg
