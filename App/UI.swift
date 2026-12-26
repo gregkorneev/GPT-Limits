@@ -1,10 +1,35 @@
 import SwiftUI
+import OSLog
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        Self.updateDock(UserDefaults.standard.bool(forKey: "showDock"))
+    }
+
+    static func updateDock(_ visible: Bool) {
+        NSApp.setActivationPolicy(visible ? .regular : .accessory)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+}
 
 @main
 struct GPTLimitsApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var monitor = Monitor()
 
     var body: some Scene {
+        Window("GPT Limits", id: "dashboard") {
+            Dashboard(monitor: monitor)
+        }
+        .defaultSize(width: 760, height: 460)
+        .windowResizability(.contentMinSize)
+        .defaultLaunchBehavior(.presented)
+        .restorationBehavior(.disabled)
+        .keyboardShortcut("1", modifiers: .command)
+
         MenuBarExtra {
             ProfilePanel(profile: .work, monitor: monitor)
         } label: {
@@ -26,12 +51,12 @@ struct GPTLimitsApp: App {
     }
 }
 
-private extension Profile {
+extension Profile {
     var symbol: String { self == .work ? "briefcase.fill" : "person.fill" }
     var tint: Color { self == .work ? .blue : .purple }
 }
 
-private extension LimitWindow {
+extension LimitWindow {
     var label: String {
         if minutes == 10_080 { return "Неделя" }
         if minutes % 1_440 == 0 { return "\(minutes / 1_440) дн." }
@@ -60,6 +85,12 @@ private struct StatusLabel: View {
             if !compact { Text(profile.title) }
             Text(failed ? (limit == nil ? "!" : value + "!") : value).monospacedDigit()
         }
+        #if DEBUG
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { event in
+            guard (event.object as? NSWindow)?.title == "GPT Limits" else { return }
+            Logger().notice("Dashboard closing, active status label: \(profile.rawValue, privacy: .public)")
+        }
+        #endif
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(profile.title), \(failed ? "Ошибка обновления" : value)")
     }
@@ -69,6 +100,7 @@ private struct ProfilePanel: View {
     let profile: Profile
     @ObservedObject var monitor: Monitor
     @Environment(\.openSettings) private var openSettings
+    @Environment(\.openWindow) private var openWindow
     @State private var launchError = false
 
     var body: some View {
@@ -135,6 +167,16 @@ private struct ProfilePanel: View {
                 }
             }
 
+            Button {
+                openWindow(id: "dashboard")
+                NSApp.activate(ignoringOtherApps: true)
+            } label: {
+                Label("Открыть GPT Limits", systemImage: "macwindow")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.glass)
+            .controlSize(.large)
+
             GlassEffectContainer(spacing: 6) {
                 HStack(spacing: 8) {
                     Button {
@@ -173,7 +215,7 @@ private struct ProfilePanel: View {
     }
 }
 
-private struct LimitRow: View {
+struct LimitRow: View {
     let limit: LimitWindow
 
     var body: some View {
@@ -198,11 +240,16 @@ private struct LimitRow: View {
 }
 
 private struct DisplaySettings: View {
+    @AppStorage("showDock") private var showDock = false
     @AppStorage("compactLabels") private var compact = false
     @AppStorage("showWeek") private var showWeek = false
 
     var body: some View {
         Form {
+            Section("Приложение") {
+                Toggle("Показывать значок в Dock", isOn: $showDock)
+                    .onChange(of: showDock) { _, visible in AppDelegate.updateDock(visible) }
+            }
             Section("Строка меню") {
                 Toggle("Скрыть названия профилей", isOn: $compact)
                 Picker("Показывать остаток", selection: $showWeek) {
@@ -216,6 +263,6 @@ private struct DisplaySettings: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 420, height: 200)
+        .frame(width: 420, height: 285)
     }
 }
