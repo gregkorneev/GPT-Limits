@@ -277,6 +277,50 @@ private struct ProfilePanel: View {
     }
 }
 
+private struct FlipPercentage: View {
+    let value: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: 0) {
+            // Keep each decimal place stable when crossing 9/10 or 99/100.
+            ForEach([100, 10, 1], id: \.self) { place in
+                if place == 1 || value >= place {
+                    let digit = value / place % 10
+                    ZStack {
+                        Text(verbatim: String(digit))
+                            .id(digit)
+                            .transition(.asymmetric(
+                                insertion: .modifier(active: Flip(angle: -180), identity: Flip(angle: 0)),
+                                removal: .modifier(active: Flip(angle: 180), identity: Flip(angle: 0))
+                            ))
+                    }
+                }
+            }
+            Text(verbatim: "%")
+        }
+        .font(.title.bold().monospacedDigit())
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.45), value: value)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(value)%")
+    }
+
+    private struct Flip: ViewModifier, Animatable {
+        var angle: Double
+        var animatableData: Double {
+            get { angle }
+            set { angle = newValue }
+        }
+
+        func body(content: Content) -> some View {
+            // The outgoing face folds away before the new face opens.
+            content
+                .rotation3DEffect(.degrees(angle), axis: (x: 1, y: 0, z: 0))
+                .opacity(abs(angle) < 90 ? 1 : 0)
+        }
+    }
+}
+
 struct LimitRow: View {
     let limit: LimitWindow
 
@@ -286,18 +330,16 @@ struct LimitRow: View {
                 Text(limit.label).font(.headline)
                 Spacer()
                 Text("Осталось").foregroundStyle(.secondary)
-                Text("\(limit.remaining)%")
-                    .font(.title.bold().monospacedDigit())
-                    .contentTransition(.numericText())
+                FlipPercentage(value: limit.remaining)
             }
             ProgressView(value: Double(limit.remaining), total: 100)
                 .tint(limit.tint)
+                .animation(.default, value: limit.remaining)
             if let reset = limit.reset {
                 Text("Сброс \(reset.formatted(date: .abbreviated, time: .shortened))")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
-        .animation(.default, value: limit.remaining)
     }
 }
 

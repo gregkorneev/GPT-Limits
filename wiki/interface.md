@@ -15,3 +15,5 @@ Click a Dashboard card heading to open ProfileEditor. Choose a preset or type an
 MenuBarToggle stores visibility per Profile.menuBarKey in AppStorage (default true). StatusItems.update changes NSStatusItem.isVisible without changing button indices or polling. Hide the first profile and verify that the second opens its own panel. Hide both and reopen GPT Limits from Finder to restore them.
 
 The standard macOS About panel reads the author and GitHub profile link from App/Credits.rtf in the app bundle.
+
+LimitRow uses FlipPercentage in both ProfilePanel and Dashboard. Changed digits rotate around the horizontal axis over 0.45 seconds. The percent sign remains fixed. Reduce Motion skips the flip and VoiceOver reads a single percentage.
