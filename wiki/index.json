@@ -3,6 +3,6 @@
   "topics": [
     {"id":"data","page":"wiki/data.md","paths":["App/Discovery.swift","App/Profile.swift","App/Reader.swift","App/Monitor.swift","Shared/Models.swift"],"symbols":["Discovery.scan","Discovery.collect","Monitor.rescan","Reader.fetch","Reader.parse","Monitor.refresh","Profile","Cache","Snapshot","LimitWindow"]},
     {"id":"interface","page":"wiki/interface.md","paths":["App/UI.swift","App/Dashboard.swift","Widget/Widgets.swift"],"symbols":["GPTLimitsApp","AppDelegate","Dashboard","StatusItems","ProfileQuery","SelectProfile","ProfilePanel","DisplaySettings","QuotaProvider","QuotaView","LimitsWidgets"]},
-    {"id":"build","page":"wiki/build.md","paths":["project.yml","App.entitlements","Widget.entitlements","scripts/build.sh","scripts/local.sh","scripts/test.sh","Tests/main.swift"]}
+    {"id":"build","page":"wiki/build.md","paths":["project.yml","App/Assets.xcassets/AppIcon.appiconset/Contents.json","App.entitlements","Widget.entitlements","scripts/build.sh","scripts/local.sh","scripts/test.sh","Tests/main.swift"]}
   ]
 }

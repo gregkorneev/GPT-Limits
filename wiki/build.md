@@ -12,3 +12,7 @@ Use macOS 26+ and Xcode 26+. The generated Xcode project is tracked. Edit projec
 Check registration with `pluginkit -m -i com.gregkorneev.GPTLimits.Widgets`. Check Console under subsystem com.gregkorneev.GPTLimits for cache errors. Registration alone does not establish shared access. With ad hoc signing macOS can deny writes or reads. Verify actual widget data with development signing before distribution.
 
 Local verification on macOS with ad hoc signatures returned Cocoa error 513 for both cache writes. The menu bar continues to show live in-memory results.
+
+## App icon
+
+The host target selects AppIcon via ASSETCATALOG_COMPILER_APPICON_NAME in project.yml. App/Assets.xcassets/AppIcon.appiconset contains transparent PNGs at 16, 32, 128, 256 and 512 points in both scales. Use icon_512_2x.png as the 1024 px master. Xcode generates AppIcon.icns and both CFBundleIcon keys. Status bar glyphs are independent.
