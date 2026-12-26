@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p .build
+swiftc Shared/Models.swift App/Reader.swift Tests/main.swift -o .build/reader-tests
+.build/reader-tests
+python3 - <<'PY'
+import json
+from pathlib import Path
+for topic in json.loads(Path("wiki/index.json").read_text())["topics"]:
+    for path in [topic["page"], *topic["paths"]]:
+        assert Path(path).is_file(), path
+print("Wiki index passed")
+PY
