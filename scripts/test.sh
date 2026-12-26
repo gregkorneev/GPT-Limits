@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p .build
-swiftc App/Models.swift App/Profile.swift App/Discovery.swift App/Reader.swift Tests/main.swift -o .build/reader-tests
+swiftc -swift-version 6 App/Monitor.swift App/Models.swift App/Profile.swift App/Discovery.swift App/Reader.swift Tests/main.swift -o .build/reader-tests
 .build/reader-tests
 python3 - <<'PY'
 import json

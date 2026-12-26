@@ -36,6 +36,8 @@ In Settings, choose whether the menu bar shows your **five-hour** or **weekly** 
 
 GPT Limits automatically looks for your default profile and profiles created with CodexProfileLauncher. Each profile has its own name, icon, and menu bar visibility setting.
 
+Before the first CodexProfileLauncher request, check the application and profile directory paths on the card. Approve only paths you trust. Revoke approval from the card menu to stop polling. Opening a third-party launcher requires separate confirmation.
+
 <p align="center">
   <img src="docs/images/editor.png" width="420" alt="Profile editor with a name field, 24 SF Symbols, and a field for entering another symbol name">
 </p>

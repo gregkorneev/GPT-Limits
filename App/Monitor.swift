@@ -4,20 +4,33 @@ import SwiftUI
 final class Monitor: ObservableObject {
     @Published private(set) var data: [Profile: Snapshot] = [:]
     @Published private(set) var errors: [Profile: String] = [:]
-    @Published private(set) var busy: Set<Profile> = []
+    private struct Request {
+        let token: UUID
+        let task: Task<Void, Never>
+    }
+
+    @Published private var requests: [Profile: Request] = [:]
+    var refreshing: Bool { !requests.isEmpty }
+    func isRefreshing(_ profile: Profile) -> Bool { requests[profile] != nil }
+    private let fetch: @Sendable (Profile) async throws -> Snapshot
+    private let defaults: UserDefaults
     private var polling: Task<Void, Never>?
 
     @Published private(set) var profiles: [Profile] = []
     @Published private(set) var scanning = true
     @Published private(set) var hasClient = false
     private var scan: Task<Void, Never>?
-    private var extras: [String] { UserDefaults.standard.stringArray(forKey: "extraHomes") ?? [] }
+    private var extras: [String] { defaults.stringArray(forKey: "extraHomes") ?? [] }
 
-    init() {
+    init(defaults: UserDefaults = .standard, start: Bool = true,
+         fetch: @escaping @Sendable (Profile) async throws -> Snapshot = { try await Reader.fetch($0) }) {
+        self.defaults = defaults
+        self.fetch = fetch
+        guard start else { return }
         rescan()
         polling = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(180))
+                do { try await Task.sleep(for: .seconds(180)) } catch { return }
                 self?.refreshAll()
             }
         }
@@ -29,18 +42,41 @@ final class Monitor: ObservableObject {
         scan = Task { [weak self] in
             let (found, available) = await Task.detached { Discovery.scan() }.value
             guard let self, !Task.isCancelled else { return }
-            self.hasClient = available
-            if self.profiles != found { self.profiles = found }
-            self.scanning = false
-            self.data = self.data.filter { found.contains($0.key) }
-            self.errors = self.errors.filter { found.contains($0.key) }
-            self.refreshAll()
+            self.applyScan(found, hasClient: available)
         }
+    }
+
+    func applyScan(_ found: [Profile], hasClient: Bool) {
+        self.hasClient = hasClient
+        let active = Set(found.filter { !$0.requiresApproval(in: defaults) })
+        for (profile, request) in requests where !active.contains(profile) {
+            request.task.cancel()
+        }
+        requests = requests.filter { active.contains($0.key) }
+        data = data.filter { active.contains($0.key) }
+        errors = errors.filter { active.contains($0.key) }
+        if profiles != found { profiles = found }
+        scanning = false
+        refreshAll()
+    }
+
+    func revokeApproval(_ profile: Profile) {
+        guard profile.source == .launcher, profiles.contains(profile) else { return }
+        profile.revokeApproval(in: defaults)
+        requests.removeValue(forKey: profile)?.task.cancel()
+        data[profile] = nil
+        errors[profile] = nil
+    }
+
+    func approve(_ profile: Profile) {
+        guard profiles.contains(profile), profile.requiresApproval(in: defaults) else { return }
+        profile.approve(in: defaults)
+        refresh(profile)
     }
 
     func customize(_ profile: Profile, title: String, symbol: String) {
         objectWillChange.send()
-        profile.saveAppearance(title: title, symbol: symbol)
+        profile.saveAppearance(title: title, symbol: symbol, in: defaults)
     }
 
     func addFolder() {
@@ -60,37 +96,45 @@ final class Monitor: ObservableObject {
             return
         }
         guard !profiles.contains(where: { $0.home.path == path }), !extras.contains(path) else { return }
-        UserDefaults.standard.set(extras + [path], forKey: "extraHomes")
+        defaults.set(extras + [path], forKey: "extraHomes")
         rescan()
     }
-
-    func isCustom(_ profile: Profile) -> Bool { extras.contains(profile.home.path) }
 
     func remove(_ profile: Profile) {
-        UserDefaults.standard.set(extras.filter { $0 != profile.home.path }, forKey: "extraHomes")
+        guard case let .folder(path) = profile.source else { return }
+        defaults.set(extras.filter { $0 != path }, forKey: "extraHomes")
         rescan()
     }
 
-    deinit { polling?.cancel() }
+    isolated deinit {
+        polling?.cancel()
+        scan?.cancel()
+        for request in requests.values { request.task.cancel() }
+    }
 
     func refreshAll() {
-        for profile in profiles where !busy.contains(profile) {
+        for profile in profiles where !isRefreshing(profile) && !profile.requiresApproval(in: defaults) {
             refresh(profile)
         }
     }
 
     private func refresh(_ profile: Profile) {
-        busy.insert(profile)
-        Task {
-            defer { busy.remove(profile) }
-            do {
-                let snapshot = try await Reader.fetch(profile)
-                guard profiles.contains(profile) else { return }
-                data[profile] = snapshot
-                errors[profile] = nil
-            } catch {
-                if profiles.contains(profile) { errors[profile] = error.localizedDescription }
+        let token = UUID()
+        let task = Task { [weak self, fetch] in
+            let result: Result<Snapshot, Error>
+            do { result = .success(try await fetch(profile)) }
+            catch { result = .failure(error) }
+            // A removed and re-added profile may already have another request.
+            guard let self, self.requests[profile]?.token == token else { return }
+            self.requests[profile] = nil
+            switch result {
+            case .success(let snapshot):
+                self.data[profile] = snapshot
+                self.errors[profile] = nil
+            case .failure(let error):
+                self.errors[profile] = error.localizedDescription
             }
         }
+        requests[profile] = Request(token: token, task: task)
     }
 }

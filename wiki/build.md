@@ -4,7 +4,7 @@
 
 Use macOS 26+ and Xcode 26+. The generated Xcode project is tracked. Edit project.yml then run xcodegen generate when targets, source membership or build settings change.
 
-- `scripts/test.sh` runs offline fixtures and validates wiki references.
+- `scripts/test.sh` compiles Swift 6 offline fixtures covering discovery, approval, RPC framing and Monitor request lifecycle and validates wiki references.
 - `scripts/build.sh CODE_SIGNING_ALLOWED=NO` compiles the menu bar app without installing.
 - `scripts/local.sh` applies an ad hoc signature and opens the debug app. Quit the previous instance before rebuilding.
 

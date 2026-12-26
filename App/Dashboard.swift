@@ -74,10 +74,10 @@ struct Dashboard: View {
                     monitor.refreshAll()
                 } label: {
                     Label("Обновить лимиты всех профилей", systemImage: "arrow.clockwise")
-                        .symbolEffect(.rotate, isActive: !monitor.busy.isEmpty)
+                        .symbolEffect(.rotate, isActive: monitor.refreshing)
                 }
                 .keyboardShortcut("r")
-                .disabled(monitor.profiles.isEmpty || !monitor.busy.isEmpty)
+                .disabled(monitor.refreshing || monitor.profiles.allSatisfy { $0.requiresApproval() })
                 .help("Обновить лимиты всех профилей")
                 Button {
                     openSettings()
@@ -109,12 +109,16 @@ struct Dashboard: View {
                 .buttonStyle(.plain)
                 .help("Изменить название и значок — \(display.title)")
                 Spacer()
-                if monitor.busy.contains(profile) {
+                if monitor.isRefreshing(profile) {
                     ProgressView().controlSize(.small)
                 }
-                if monitor.isCustom(profile) {
+                if !profile.isPrimary && !profile.requiresApproval() {
                     Menu {
-                        Button("Убрать из мониторинга") { monitor.remove(profile) }
+                        if profile.isCustom {
+                            Button("Убрать из мониторинга") { monitor.remove(profile) }
+                        } else {
+                            Button("Отозвать доверие") { monitor.revokeApproval(profile) }
+                        }
                     } label: {
                         Label("Управление профилем", systemImage: "ellipsis.circle")
                     }
@@ -122,7 +126,9 @@ struct Dashboard: View {
                     .menuStyle(.borderlessButton)
                     .fixedSize()
                 }
-                MenuBarToggle(profile: profile, title: display.title)
+                if !profile.requiresApproval() {
+                    MenuBarToggle(profile: profile, title: display.title)
+                }
             }
             Divider()
             if let error = monitor.errors[profile] {
@@ -130,7 +136,15 @@ struct Dashboard: View {
                     .foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if let snapshot {
+            if snapshot != nil && monitor.errors[profile] != nil {
+                Text("Показаны последние полученные данные.").font(.caption)
+            }
+            if profile.requiresApproval() {
+                Text("Проверьте приложение и папку профиля перед первым запросом.")
+                Text(verbatim: profile.appPath + "\n" + profile.home.path)
+                    .font(.caption).textSelection(.enabled)
+                Button("Доверять этим путям и обновить") { monitor.approve(profile) }
+            } else if let snapshot {
                 ForEach(snapshot.windows.indices, id: \.self) { index in
                     LimitRow(limit: snapshot.windows[index])
                 }

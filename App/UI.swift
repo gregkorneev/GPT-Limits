@@ -1,6 +1,4 @@
-import ServiceManagement
 import SwiftUI
-import Combine
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -62,85 +60,6 @@ extension LimitWindow {
     }
 }
 
-@MainActor
-final class StatusItems {
-    private var items: [NSStatusItem] = []
-    private var subscriptions = Set<AnyCancellable>()
-    private let panel = NSPopover()
-    private var showDashboard: () -> Void = {}
-    private weak var monitor: Monitor?
-
-    func attach(_ monitor: Monitor, dashboard: @escaping () -> Void) {
-        showDashboard = dashboard
-        guard self.monitor !== monitor else { return }
-        self.monitor = monitor
-        monitor.$profiles.sink { [weak self] profiles in
-            self?.rebuild(profiles)
-        }.store(in: &subscriptions)
-        monitor.objectWillChange.receive(on: RunLoop.main).sink { [weak self] in
-            self?.update()
-        }.store(in: &subscriptions)
-        NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
-            .receive(on: RunLoop.main).sink { [weak self] _ in self?.update() }
-            .store(in: &subscriptions)
-    }
-
-    private func rebuild(_ profiles: [Profile]) {
-        panel.performClose(nil)
-        items.forEach { NSStatusBar.system.removeStatusItem($0) }
-        items = (0..<max(1, profiles.count)).map { index in
-            let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-            item.button?.tag = index
-            item.button?.target = self
-            item.button?.action = #selector(toggle(_:))
-            item.button?.title = "GPT Limits"
-            return item
-        }
-        Task { @MainActor in update() }
-    }
-
-    private func update() {
-        guard let monitor else { return }
-        let defaults = UserDefaults.standard
-        let period = defaults.bool(forKey: "showWeek") ? 10080 : 300
-        for (item, profile) in zip(items, monitor.profiles) {
-            let visible = defaults.object(forKey: profile.menuBarKey) as? Bool ?? true
-            if item.isVisible != visible {
-                if !visible && current == item.button?.tag { panel.performClose(nil) }
-                item.isVisible = visible
-            }
-            guard visible, let button = item.button else { continue }
-            let display = profile.presentation()
-            let windows = monitor.data[profile]?.windows ?? []
-            let limit = windows.first { $0.minutes == period } ?? windows.first
-            let value = limit.map { "\($0.remaining)%" } ?? "…"
-            let title = defaults.bool(forKey: "compactLabels") ? "" : String(display.title.prefix(16)) + " "
-            button.image = NSImage(systemSymbolName: display.symbol, accessibilityDescription: display.title)
-            button.imagePosition = .imageLeading
-            button.title = title + value + (monitor.errors[profile] == nil ? "" : "!")
-            button.toolTip = display.title
-        }
-    }
-
-    @objc private func toggle(_ sender: NSStatusBarButton) {
-        guard let monitor else { return }
-        if panel.isShown {
-            let same = current == sender.tag
-            panel.performClose(nil)
-            if same { return }
-        }
-        guard monitor.profiles.indices.contains(sender.tag) else { showDashboard(); return }
-        current = sender.tag
-        let view = ProfilePanel(profile: monitor.profiles[sender.tag], monitor: monitor,
-            dashboard: { [weak self] in self?.panel.performClose(nil); self?.showDashboard() })
-        panel.behavior = .transient
-        panel.contentViewController = NSHostingController(rootView: view)
-        panel.show(relativeTo: sender.bounds, of: sender, preferredEdge: .minY)
-    }
-
-    private var current: Int?
-}
-
 private struct MainContent: View {
     @Environment(\.openWindow) private var openWindow
     let monitor: Monitor
@@ -156,17 +75,33 @@ private struct MainContent: View {
     }
 }
 
-private struct ProfilePanel: View {
+struct ProfilePanel: View {
     let profile: Profile
     @ObservedObject var monitor: Monitor
     let dashboard: () -> Void
     @AppStorage("compactLabels") private var compact = false
     @State private var launchError = false
 
+    private func openClient() async {
+        let url = URL(fileURLWithPath: profile.appPath)
+        if profile.source == .launcher {
+            let alert = NSAlert()
+            alert.messageText = "Открыть стороннее приложение?"
+            alert.informativeText = profile.appPath
+            alert.addButton(withTitle: "Отмена")
+            alert.addButton(withTitle: "Открыть")
+            guard alert.runModal() == .alertSecondButtonReturn else { return }
+        } else {
+            let trusted = await Task.detached { Discovery.trustedApp(url) }.value
+            guard trusted else { launchError = true; return }
+        }
+        launchError = !NSWorkspace.shared.open(url)
+    }
+
     var body: some View {
         let snapshot = monitor.data[profile]
         let display = profile.presentation()
-        let refreshing = !monitor.busy.isEmpty
+        let refreshing = monitor.refreshing
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
                 Image(systemName: display.symbol)
@@ -217,7 +152,7 @@ private struct ProfilePanel: View {
                 .scrollBounceBehavior(.basedOnSize)
                 .frame(height: min(320, CGFloat(snapshot.windows.count) * 94 - 12))
             } else if monitor.errors[profile] == nil {
-                if monitor.busy.contains(profile) {
+                if monitor.isRefreshing(profile) {
                     ProgressView("Загрузка лимитов…").frame(maxWidth: .infinity)
                 } else {
                     Text("Нет данных о лимитах").foregroundStyle(.secondary)
@@ -236,15 +171,14 @@ private struct ProfilePanel: View {
             GlassEffectContainer(spacing: 6) {
                 HStack(spacing: 8) {
                     Button {
-                        let url = URL(fileURLWithPath: profile.appPath)
-                        launchError = !NSWorkspace.shared.open(url)
+                        Task { await openClient() }
                     } label: {
                         Label("Открыть ChatGPT", systemImage: "arrow.up.forward.app")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.glassProminent)
                     .tint(profile.tint)
-                    .disabled(monitor.isCustom(profile))
+                    .disabled(profile.isCustom)
                     let action = compact ? "Показать названия профилей" : "Скрыть названия профилей"
                     Button {
                         compact.toggle()
@@ -302,7 +236,7 @@ private struct FlipPercentage: View {
         .accessibilityLabel("\(value)%")
     }
 
-    private struct Flip: ViewModifier, Animatable {
+    private struct Flip: ViewModifier, @MainActor Animatable {
         var angle: Double
         var animatableData: Double {
             get { angle }
@@ -337,82 +271,5 @@ struct LimitRow: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
-    }
-}
-
-private struct LoginItemToggle: View {
-    @State private var status = SMAppService.mainApp.status
-    @State private var errorMessage: String?
-
-    var body: some View {
-        Toggle("Запускать при входе в macOS", isOn: Binding(
-            get: { status == .enabled },
-            set: setEnabled
-        ))
-        .toggleStyle(.switch)
-        .onAppear { status = SMAppService.mainApp.status }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            status = SMAppService.mainApp.status
-        }
-        if status == .requiresApproval {
-            Button("Разрешить автозапуск в Системных настройках…") {
-                SMAppService.openSystemSettingsLoginItems()
-            }
-            .buttonStyle(.link)
-        } else if let errorMessage {
-            Text(errorMessage)
-                .font(.caption)
-                .foregroundStyle(.red)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private func setEnabled(_ enabled: Bool) {
-        let service = SMAppService.mainApp
-        errorMessage = nil
-        defer { status = service.status }
-        do {
-            if enabled {
-                if service.status == .requiresApproval {
-                    SMAppService.openSystemSettingsLoginItems()
-                } else if service.status != .enabled {
-                    try service.register()
-                }
-            } else if service.status == .enabled {
-                try service.unregister()
-            }
-        } catch {
-            errorMessage = "Не удалось изменить автозапуск. " + error.localizedDescription
-        }
-    }
-}
-
-private struct DisplaySettings: View {
-    let updateDock: () -> Void
-    @AppStorage("showDock") private var showDock = false
-    @AppStorage("compactLabels") private var compact = false
-    @AppStorage("showWeek") private var showWeek = false
-
-    var body: some View {
-        Form {
-            Section("Приложение") {
-                LoginItemToggle()
-                Toggle("Оставлять значок в Dock после закрытия окна", isOn: $showDock)
-                    .onChange(of: showDock) { updateDock() }
-            }
-            Section("Строка меню") {
-                Toggle("Скрыть названия профилей", isOn: $compact)
-                Picker("Показывать остаток", selection: $showWeek) {
-                    Text("За 5 часов").tag(false)
-                    Text("За неделю").tag(true)
-                }
-                .pickerStyle(.segmented)
-                Text("Если выбранный период недоступен, отображается первый доступный лимит.")
-                    .font(.caption).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .formStyle(.grouped)
-        .frame(width: 440, height: 365)
     }
 }
