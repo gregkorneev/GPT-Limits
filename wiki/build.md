@@ -22,4 +22,4 @@ Verified on macOS 27.3 with Xcode and Icon Composer 27.3. Run the three commands
   --platform macOS --rendition Default --width 256 --height 256 --scale 1 --design-generation 27
 ```
 
-Check CFBundleIconName and CFBundleIconFile in the built Info.plist, Assets.car and AppIcon.icns in Contents/Resources. For a temporary Dock check launch the stopped debug app with `open .build/Build/Products/Debug/GPTLimits.app --args -showDock YES`, then quit and reopen normally.
+Check CFBundleIconName and CFBundleIconFile in the built Info.plist, Assets.car and AppIcon.icns in Contents/Resources. For a temporary Dock check launch the stopped debug app with `open ".build/Build/Products/Debug/GPT Limits.app" --args -showDock YES`, then quit and reopen normally.

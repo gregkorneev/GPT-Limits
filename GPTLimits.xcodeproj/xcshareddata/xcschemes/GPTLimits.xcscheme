@@ -17,7 +17,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "28316169F400B39AAA0329E7"
-               BuildableName = "GPTLimits.app"
+               BuildableName = "GPT Limits.app"
                BlueprintName = "GPTLimits"
                ReferencedContainer = "container:GPTLimits.xcodeproj">
             </BuildableReference>
@@ -34,7 +34,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "28316169F400B39AAA0329E7"
-            BuildableName = "GPTLimits.app"
+            BuildableName = "GPT Limits.app"
             BlueprintName = "GPTLimits"
             ReferencedContainer = "container:GPTLimits.xcodeproj">
          </BuildableReference>
@@ -59,7 +59,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "28316169F400B39AAA0329E7"
-            BuildableName = "GPTLimits.app"
+            BuildableName = "GPT Limits.app"
             BlueprintName = "GPTLimits"
             ReferencedContainer = "container:GPTLimits.xcodeproj">
          </BuildableReference>
@@ -78,7 +78,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "28316169F400B39AAA0329E7"
-            BuildableName = "GPTLimits.app"
+            BuildableName = "GPT Limits.app"
             BlueprintName = "GPTLimits"
             ReferencedContainer = "container:GPTLimits.xcodeproj">
          </BuildableReference>

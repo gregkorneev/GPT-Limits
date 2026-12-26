@@ -48,11 +48,11 @@ GPT Limits automatically looks for your default profile and profiles created wit
 
 ## Installation
 
-[Download GPT Limits 1.0 for Mac](https://github.com/gregkorneev/GPT-Limits/releases/download/v1.0.0/GPT-Limits-1.0.0.dmg) · [Release notes](https://github.com/gregkorneev/GPT-Limits/releases/tag/v1.0.0)
+[Download GPT Limits 1.0.1 for Mac](https://github.com/gregkorneev/GPT-Limits/releases/download/v1.0.1/GPT-Limits-1.0.1.dmg) · [Release notes](https://github.com/gregkorneev/GPT-Limits/releases/tag/v1.0.1)
 
 Requires macOS 26 or later on a Mac with Apple silicon or an Intel processor. To view your limits, install ChatGPT or Codex with a compatible, signed Codex CLI and sign in.
 
-Open the DMG and drag GPTLimits to Applications. This build uses an ad hoc signature and hasn’t been notarized by Apple. macOS may block it on first launch. [Learn more from Apple](https://support.apple.com/en-us/102445).
+Open the DMG and drag GPT Limits to Applications. This build uses an ad hoc signature and hasn’t been notarized by Apple. macOS may block it on first launch. [Learn more from Apple](https://support.apple.com/en-us/102445).
 
 ### Build from source
 
@@ -65,7 +65,7 @@ To build locally, you’ll need **macOS 26 or later** and **Xcode 26 or later**.
 ./scripts/local.sh
 ```
 
-The script builds, signs, and launches the app locally. To launch it again, open the project folder in Finder, press **⌘⇧G**, and enter `.build/Build/Products/Debug/GPTLimits.app`.
+The script builds, signs, and launches the app locally. To launch it again, open the project folder in Finder, press **⌘⇧G**, and enter `.build/Build/Products/Debug/GPT Limits.app`.
 
 ## FAQ
 
