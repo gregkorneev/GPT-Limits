@@ -1,0 +1,79 @@
+{
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "02-quota-marker.svg",
+          "name": "02-quota-marker",
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-srgb:0.40784,0.86667,0.69412,1.00000"
+              }
+            }
+          ]
+        }
+      ],
+      "name": "02 — Quota Marker",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.3
+      }
+    },
+    {
+      "layers": [
+        {
+          "image-name": "01-quota-arc.svg",
+          "name": "01-quota-arc",
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-srgb:0.83137,0.91373,1.00000,1.00000"
+              }
+            }
+          ]
+        }
+      ],
+      "name": "01 — Quota Arc",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.3
+      }
+    }
+  ],
+  "supported-platforms": {
+    "circles": [
+      "watchOS"
+    ],
+    "squares": "shared"
+  },
+  "fill-specializations": [
+    {
+      "value": {
+        "linear-gradient": [
+          "extended-srgb:0.13725,0.47451,0.84706,1.00000",
+          "extended-srgb:0.08627,0.23137,0.56863,1.00000"
+        ]
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "extended-srgb:0.09412,0.29412,0.54510,1.00000",
+          "extended-srgb:0.06275,0.11373,0.23137,1.00000"
+        ]
+      }
+    }
+  ]
+}

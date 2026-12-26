@@ -6,6 +6,6 @@
 | Polling, stale data, App Group | [Data flow](data.md) | App/Monitor.swift → Monitor.refresh, Shared/Models.swift → Cache |
 | ProfileEditor, SF Symbols, NSStatusItem, Liquid Glass, settings | [Interface](interface.md) | App/UI.swift → StatusItems, ProfilePanel, AppDelegate, Dashboard |
 | WidgetKit, timeline, rendering | [Interface](interface.md) | Widget/Widgets.swift → QuotaProvider, QuotaView |
-| AppIcon, signing, run, test, diagnose | [Build](build.md) | project.yml, scripts/, Tests/main.swift |
+| AppIcon.icon, Quota Orbit, signing, run, test, diagnose | [Build](build.md) | project.yml, scripts/, Tests/main.swift |
 
 Machine-readable routing lives in [index.json](index.json). Paths are relative to repository root.

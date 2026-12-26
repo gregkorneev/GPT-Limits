@@ -13,6 +13,7 @@
 		305EFF6E9FF4C384C4F2047B /* UI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4864C00DAC0407DBA3431915 /* UI.swift */; };
 		322C039A28C9F93CDC03EA3E /* Widgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7501069B2D3322B057706116 /* Widgets.swift */; };
 		3B8B116FCAA305A8D66A3388 /* Profile.swift in Sources */ = {isa = PBXBuildFile; fileRef = C537B2D1DD1CA8729694B832 /* Profile.swift */; };
+		6CE82A73BE4D3CB129159F91 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 7E4AFA5E5A3EFDC101EF349C /* AppIcon.icon */; };
 		BEB9DABDC7BA84BE8A13CA10 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74C70D59FD9A8874018DC02A /* Models.swift */; };
 		D3A9D4A013FE7AC2872C889E /* Discovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D7C447490D2D39BDB81491E /* Discovery.swift */; };
 		D473576F19B9CC65CEE03927 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F8B190318CA58DAAB0A675BE /* Assets.xcassets */; };
@@ -51,6 +52,7 @@
 		74C70D59FD9A8874018DC02A /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		7501069B2D3322B057706116 /* Widgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Widgets.swift; sourceTree = "<group>"; };
 		7BA816841DE71D43EA7CCC4B /* LimitsWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LimitsWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		7E4AFA5E5A3EFDC101EF349C /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		8776D3510F89F812506DA968 /* Dashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Dashboard.swift; sourceTree = "<group>"; };
 		C537B2D1DD1CA8729694B832 /* Profile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Profile.swift; sourceTree = "<group>"; };
 		D6BD4E5B1098A6844DE011B0 /* GPTLimits.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GPTLimits.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -81,6 +83,7 @@
 		B13DB24E483628C3E48A2C5C /* App */ = {
 			isa = PBXGroup;
 			children = (
+				7E4AFA5E5A3EFDC101EF349C /* AppIcon.icon */,
 				F8B190318CA58DAAB0A675BE /* Assets.xcassets */,
 				8776D3510F89F812506DA968 /* Dashboard.swift */,
 				2D7C447490D2D39BDB81491E /* Discovery.swift */,
@@ -190,6 +193,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6CE82A73BE4D3CB129159F91 /* AppIcon.icon in Resources */,
 				D473576F19B9CC65CEE03927 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
