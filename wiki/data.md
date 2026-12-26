@@ -8,6 +8,6 @@ Monitor.rescan runs at startup and on demand. Profile.id is a SHA-256 digest of 
 
 The JSONL sequence is initialize, initialized, account/rateLimits/read. Only id 2 is consumed. Reader.parse accepts primary and secondary in result.rateLimits, sorts by windowDurationMins and converts usedPercent to remaining. resetsAt is Unix seconds. Do not infer missing windows. The installed CLI protocol can change. Recheck its schema after ChatGPT upgrades.
 
-Monitor polls every 180 seconds and prevents concurrent requests for the same profile. Reader times out after 20 seconds. Failed reads retain previous data. Snapshots stay in memory until quit.
+Monitor.refreshAll starts independent requests for all profiles after discovery, every 180 seconds and on manual refresh. It skips requests already in progress. Reader times out after 20 seconds. Failed reads retain previous data. Snapshots stay in memory until quit.
 
 Profile.saveAppearance stores optional title and symbol overrides under appearance.<Profile.id> in local UserDefaults. Profile.presentation(in:) applies them without changing Profile equality.

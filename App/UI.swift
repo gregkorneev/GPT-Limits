@@ -172,7 +172,7 @@ private struct ProfilePanel: View {
     var body: some View {
         let snapshot = monitor.data[profile]
         let display = profile.presentation()
-        let busy = monitor.busy.contains(profile)
+        let refreshing = !monitor.busy.isEmpty
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
                 Image(systemName: display.symbol)
@@ -192,14 +192,15 @@ private struct ProfilePanel: View {
                 }
                 Spacer()
                 Button {
-                    monitor.refresh(profile)
+                    monitor.refreshAll()
                 } label: {
                     Image(systemName: "arrow.clockwise")
-                        .symbolEffect(.rotate, isActive: busy)
+                        .symbolEffect(.rotate, isActive: refreshing)
                 }
-                .disabled(busy)
+                .disabled(refreshing)
+                .accessibilityLabel("Обновить лимиты всех профилей")
                 .buttonStyle(.glass)
-                .help("Обновить лимиты")
+                .help("Обновить лимиты всех профилей")
             }
 
             if let error = monitor.errors[profile] {
@@ -222,7 +223,7 @@ private struct ProfilePanel: View {
                 .scrollBounceBehavior(.basedOnSize)
                 .frame(height: min(320, CGFloat(snapshot.windows.count) * 94 - 12))
             } else if monitor.errors[profile] == nil {
-                if busy {
+                if monitor.busy.contains(profile) {
                     ProgressView("Загрузка лимитов…").frame(maxWidth: .infinity)
                 } else {
                     Text("Нет данных о лимитах").foregroundStyle(.secondary)

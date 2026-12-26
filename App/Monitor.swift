@@ -18,7 +18,7 @@ final class Monitor: ObservableObject {
         polling = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(180))
-                for profile in self?.profiles ?? [] { self?.refresh(profile) }
+                self?.refreshAll()
             }
         }
     }
@@ -34,7 +34,7 @@ final class Monitor: ObservableObject {
             self.scanning = false
             self.data = self.data.filter { found.contains($0.key) }
             self.errors = self.errors.filter { found.contains($0.key) }
-            for profile in found { self.refresh(profile) }
+            self.refreshAll()
         }
     }
 
@@ -73,8 +73,14 @@ final class Monitor: ObservableObject {
 
     deinit { polling?.cancel() }
 
-    func refresh(_ profile: Profile) {
-        guard profiles.contains(profile), busy.insert(profile).inserted else { return }
+    func refreshAll() {
+        for profile in profiles where !busy.contains(profile) {
+            refresh(profile)
+        }
+    }
+
+    private func refresh(_ profile: Profile) {
+        busy.insert(profile)
         Task {
             defer { busy.remove(profile) }
             do {

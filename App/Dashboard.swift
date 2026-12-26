@@ -71,14 +71,14 @@ struct Dashboard: View {
                 }
                 .help("Повторить поиск профилей")
                 Button {
-                    for profile in monitor.profiles { monitor.refresh(profile) }
+                    monitor.refreshAll()
                 } label: {
-                    Label("Обновить лимиты", systemImage: "arrow.clockwise")
+                    Label("Обновить лимиты всех профилей", systemImage: "arrow.clockwise")
                         .symbolEffect(.rotate, isActive: !monitor.busy.isEmpty)
                 }
                 .keyboardShortcut("r")
                 .disabled(monitor.profiles.isEmpty || !monitor.busy.isEmpty)
-                .help("Обновить лимиты")
+                .help("Обновить лимиты всех профилей")
                 Button {
                     openSettings()
                 } label: {

@@ -4,6 +4,8 @@
 
 GPTLimitsApp owns one Monitor. AppDelegate retains StatusItems, which creates an NSStatusItem per profile and one dashboard shortcut when empty. StatusItems.update prefers 300 or 10080 minutes according to showWeek and falls back to the first available window. compactLabels controls names. A trailing ! means refresh failed. ProfilePanel uses SwiftUI glassEffect, GlassEffectContainer and glass buttons. System accessibility settings govern transparency.
 
+ProfilePanel and Dashboard both call Monitor.refreshAll. Both refresh buttons stay disabled until the last request finishes. Menu bar visibility does not affect refresh.
+
 Manual checks: compare both panels against their accounts, switch the preferred period, test light and dark modes and verify timestamps after a manual refresh.
 
 The dashboard is a single SwiftUI Window (id dashboard). Launch presents it. All profile panels can reopen it. Closing it leaves status items and shared Monitor alive. AppDelegate.dashboardOpen keeps the Dock icon visible while the dashboard is open, including when minimized. AppDelegate.updateDock uses showDock after closing the window. DisplaySettings controls this background preference.
