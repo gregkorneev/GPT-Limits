@@ -50,7 +50,7 @@ Before the first CodexProfileLauncher request, check the application and profile
 
 ## Installation
 
-[Download GPT Limits 1.0.2 for Mac](https://github.com/gregkorneev/GPT-Limits/releases/download/v1.0.2/GPT-Limits-1.0.2.dmg) · [Release notes](https://github.com/gregkorneev/GPT-Limits/releases/tag/v1.0.2)
+[Download GPT Limits 1.0.3 for Mac](https://github.com/gregkorneev/GPT-Limits/releases/download/v1.0.3/GPT-Limits-1.0.3.dmg) · [Release notes](https://github.com/gregkorneev/GPT-Limits/releases/tag/v1.0.3)
 
 Requires macOS 26 or later on a Mac with Apple silicon or an Intel processor. To view your limits, install ChatGPT or Codex with a compatible, signed Codex CLI and sign in.
 
