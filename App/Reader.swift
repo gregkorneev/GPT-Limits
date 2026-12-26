@@ -17,8 +17,8 @@ enum Reader {
 
     private static func request(_ profile: Profile) throws -> Snapshot {
         let process = Process()
-        let cli = Profile.work.appPath + "/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
-        guard FileManager.default.isExecutableFile(atPath: cli),
+        let cli = profile.cli
+        guard Discovery.trustedCLI(cli),
               FileManager.default.fileExists(atPath: profile.home.path) else { throw Failure.missing }
         process.executableURL = URL(fileURLWithPath: cli)
         process.arguments = ["app-server"]

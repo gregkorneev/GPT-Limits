@@ -16,5 +16,32 @@ do {
     _ = try parseWindows("{}")
     fatalError("Expected invalid response")
 } catch Reader.Failure.format {}
-precondition(Profile.work.home != Profile.plus.home)
-print("Parser and profile checks passed")
+
+let files = FileManager.default
+let root = files.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+let launcher = root.appendingPathComponent("Launcher.app")
+let resources = launcher.appendingPathComponent("Contents/Resources")
+try files.createDirectory(at: resources, withIntermediateDirectories: true)
+defer { try? files.removeItem(at: root) }
+let home = root.appendingPathComponent("Primary")
+let other = root.appendingPathComponent("Another profile")
+let custom = root.appendingPathComponent("Custom")
+func discover(_ extras: [String] = []) -> [Profile] {
+    Discovery.collect(app: root.appendingPathComponent("ChatGPT.app"), cli: "fixture",
+                      launchers: [launcher], defaultHome: home.path, extraHomes: extras)
+}
+precondition(discover().isEmpty)
+try files.createDirectory(at: home, withIntermediateDirectories: false)
+let single = discover()
+precondition(single.count == 1 && single[0].title == "ChatGPT" && single[0].isPrimary)
+try files.createDirectory(at: other, withIntermediateDirectories: false)
+try files.createDirectory(at: custom, withIntermediateDirectories: false)
+try JSONEncoder().encode(["name":"Secondary", "codexHome":other.path])
+    .write(to: resources.appendingPathComponent("profile.json"))
+let link = root.appendingPathComponent("alias")
+try files.createSymbolicLink(at: link, withDestinationURL: home)
+let many = discover([link.path, other.path, custom.path, "/nonexistent-gptlimits-test"])
+precondition(many.map(\.title) == ["ChatGPT", "Secondary", "Custom"])
+precondition(Set(many.map(\.id)).count == 3 && many[0].id == single[0].id)
+precondition(!Discovery.trustedCLI("/bin/ls"))
+print("Parser, discovery and profile checks passed")

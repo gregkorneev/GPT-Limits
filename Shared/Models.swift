@@ -1,13 +1,9 @@
 import Foundation
 
-enum Profile: String, CaseIterable, Codable, Sendable {
-    case work, plus
-    var title: String { self == .work ? "Work" : "Plus" }
-    var appPath: String { "/Applications/ChatGPT\(self == .plus ? " Plus" : "").app" }
-    var home: URL {
-        FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent(self == .work ? ".codex" : ".codex-personal")
-    }
+struct WidgetProfile: Codable, Hashable, Sendable, Identifiable {
+    let id: String
+    let title: String
+    let isPrimary: Bool
 }
 
 struct Snapshot: Codable, Sendable {
@@ -23,17 +19,32 @@ struct LimitWindow: Codable, Sendable {
 
 enum Cache {
     static let group = "group.com.gregkorneev.GPTLimits"
-    private static func file(_ profile: Profile) -> URL? {
+    private static var index: URL? {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)?
-            .appendingPathComponent("\(profile.rawValue).json")
+            .appendingPathComponent("profiles.json")
     }
 
-    static func read(_ profile: Profile) -> Snapshot? {
+    static func profiles() -> [WidgetProfile] {
+        guard let index, let data = try? Data(contentsOf: index) else { return [] }
+        return (try? JSONDecoder().decode([WidgetProfile].self, from: data)) ?? []
+    }
+
+    static func publish(_ profiles: [WidgetProfile]) throws {
+        guard let index else { throw CocoaError(.fileWriteNoPermission) }
+        try JSONEncoder().encode(profiles).write(to: index, options: .atomic)
+    }
+
+    private static func file(_ profile: WidgetProfile) -> URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)?
+            .appendingPathComponent("\(profile.id).json")
+    }
+
+    static func read(_ profile: WidgetProfile) -> Snapshot? {
         guard let url = file(profile), let bytes = try? Data(contentsOf: url) else { return nil }
         return try? JSONDecoder().decode(Snapshot.self, from: bytes)
     }
 
-    static func write(_ snapshot: Snapshot, for profile: Profile) throws {
+    static func write(_ snapshot: Snapshot, for profile: WidgetProfile) throws {
         guard let url = file(profile) else { throw CocoaError(.fileWriteNoPermission) }
         try JSONEncoder().encode(snapshot).write(to: url, options: .atomic)
     }
