@@ -1,3 +1,4 @@
+import ServiceManagement
 import SwiftUI
 import Combine
 
@@ -339,6 +340,53 @@ struct LimitRow: View {
     }
 }
 
+private struct LoginItemToggle: View {
+    @State private var status = SMAppService.mainApp.status
+    @State private var errorMessage: String?
+
+    var body: some View {
+        Toggle("Запускать при входе в macOS", isOn: Binding(
+            get: { status == .enabled },
+            set: setEnabled
+        ))
+        .toggleStyle(.switch)
+        .onAppear { status = SMAppService.mainApp.status }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            status = SMAppService.mainApp.status
+        }
+        if status == .requiresApproval {
+            Button("Разрешить автозапуск в Системных настройках…") {
+                SMAppService.openSystemSettingsLoginItems()
+            }
+            .buttonStyle(.link)
+        } else if let errorMessage {
+            Text(errorMessage)
+                .font(.caption)
+                .foregroundStyle(.red)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func setEnabled(_ enabled: Bool) {
+        let service = SMAppService.mainApp
+        errorMessage = nil
+        defer { status = service.status }
+        do {
+            if enabled {
+                if service.status == .requiresApproval {
+                    SMAppService.openSystemSettingsLoginItems()
+                } else if service.status != .enabled {
+                    try service.register()
+                }
+            } else if service.status == .enabled {
+                try service.unregister()
+            }
+        } catch {
+            errorMessage = "Не удалось изменить автозапуск. " + error.localizedDescription
+        }
+    }
+}
+
 private struct DisplaySettings: View {
     let updateDock: () -> Void
     @AppStorage("showDock") private var showDock = false
@@ -348,6 +396,7 @@ private struct DisplaySettings: View {
     var body: some View {
         Form {
             Section("Приложение") {
+                LoginItemToggle()
                 Toggle("Оставлять значок в Dock после закрытия окна", isOn: $showDock)
                     .onChange(of: showDock) { updateDock() }
             }
@@ -364,6 +413,6 @@ private struct DisplaySettings: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 420, height: 285)
+        .frame(width: 440, height: 365)
     }
 }

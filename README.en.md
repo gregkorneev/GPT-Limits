@@ -48,7 +48,7 @@ GPT Limits automatically looks for your default profile and profiles created wit
 
 ## Installation
 
-[Download GPT Limits 1.0.1 for Mac](https://github.com/gregkorneev/GPT-Limits/releases/download/v1.0.1/GPT-Limits-1.0.1.dmg) · [Release notes](https://github.com/gregkorneev/GPT-Limits/releases/tag/v1.0.1)
+[Download GPT Limits 1.0.2 for Mac](https://github.com/gregkorneev/GPT-Limits/releases/download/v1.0.2/GPT-Limits-1.0.2.dmg) · [Release notes](https://github.com/gregkorneev/GPT-Limits/releases/tag/v1.0.2)
 
 Requires macOS 26 or later on a Mac with Apple silicon or an Intel processor. To view your limits, install ChatGPT or Codex with a compatible, signed Codex CLI and sign in.
 
@@ -66,6 +66,10 @@ To build locally, you’ll need **macOS 26 or later** and **Xcode 26 or later**.
 ```
 
 The script builds, signs, and launches the app locally. To launch it again, open the project folder in Finder, press **⌘⇧G**, and enter `.build/Build/Products/Debug/GPT Limits.app`.
+
+## Open at login
+
+In GPT Limits settings, turn on “Запускать при входе в macOS” (Open at login). If macOS requires approval, follow the link below the switch to System Settings.
 
 ## FAQ
 

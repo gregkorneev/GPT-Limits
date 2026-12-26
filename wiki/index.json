@@ -2,7 +2,7 @@
   "schema": 1,
   "topics": [
     {"id":"data","page":"wiki/data.md","paths":["App/Discovery.swift","App/Profile.swift","App/Reader.swift","App/Monitor.swift","App/Models.swift"],"symbols":["Discovery.scan","Discovery.collect","Monitor.rescan","Profile.saveAppearance","Reader.fetch","Reader.parse","Monitor.refreshAll","Profile","Snapshot","LimitWindow"]},
-    {"id":"interface","page":"wiki/interface.md","paths":["App/UI.swift","App/Dashboard.swift","App/Credits.rtf"],"symbols":["GPTLimitsApp","AppDelegate","AppDelegate.updateDock","Dashboard","ProfileEditor","MenuBarToggle","StatusItems","ProfilePanel","FlipPercentage","DisplaySettings"]},
+    {"id":"interface","page":"wiki/interface.md","paths":["App/UI.swift","App/Dashboard.swift","App/Credits.rtf"],"symbols":["GPTLimitsApp","AppDelegate","AppDelegate.updateDock","Dashboard","ProfileEditor","MenuBarToggle","StatusItems","ProfilePanel","FlipPercentage","DisplaySettings","LoginItemToggle"]},
     {"id":"build","page":"wiki/build.md","paths":["project.yml","App/AppIcon.icon/icon.json","design/app-icon/01-quota-arc.svg","design/app-icon/02-quota-marker.svg","scripts/build.sh","scripts/local.sh","scripts/test.sh","Tests/main.swift"]}
   ]
 }

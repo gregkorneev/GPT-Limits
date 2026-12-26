@@ -17,3 +17,5 @@ MenuBarToggle stores visibility per Profile.menuBarKey in AppStorage (default tr
 The standard macOS About panel reads the author and GitHub profile link from App/Credits.rtf in the app bundle.
 
 LimitRow uses FlipPercentage in both ProfilePanel and Dashboard. Changed digits rotate around the horizontal axis over 0.45 seconds. The percent sign remains fixed. Reduce Motion skips the flip and VoiceOver reads a single percentage.
+
+LoginItemToggle in DisplaySettings uses SMAppService.mainApp to register or unregister the application at login. Read the system status on appearance, after changes and on reactivation. If approval is required, offer the Login Items pane. No preference is written to UserDefaults.

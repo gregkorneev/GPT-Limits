@@ -48,7 +48,7 @@ GPT Limits автоматически ищет основной профиль �
 
 ## Установка
 
-[Скачать GPT Limits 1.0.1 для Mac](https://github.com/gregkorneev/GPT-Limits/releases/download/v1.0.1/GPT-Limits-1.0.1.dmg) · [Описание выпуска](https://github.com/gregkorneev/GPT-Limits/releases/tag/v1.0.1)
+[Скачать GPT Limits 1.0.2 для Mac](https://github.com/gregkorneev/GPT-Limits/releases/download/v1.0.2/GPT-Limits-1.0.2.dmg) · [Описание выпуска](https://github.com/gregkorneev/GPT-Limits/releases/tag/v1.0.2)
 
 Требуется macOS 26 или новее на Mac с чипом Apple или процессором Intel. Для чтения лимитов установите ChatGPT или Codex с совместимым подписанным Codex CLI и войдите в аккаунт.
 
@@ -66,6 +66,10 @@ GPT Limits автоматически ищет основной профиль �
 ```
 
 Скрипт соберёт, локально подпишет и запустит приложение. Для повторного запуска откройте `.build/Build/Products/Debug/GPT Limits.app` в Finder через **⌘⇧G** из папки проекта.
+
+## Автозапуск
+
+В настройках GPT Limits включите «Запускать при входе в macOS». Если macOS запросит разрешение, откройте системные настройки по ссылке под переключателем.
 
 ## Частые вопросы
 
