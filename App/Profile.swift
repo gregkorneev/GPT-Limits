@@ -13,5 +13,25 @@ struct Profile: Hashable, Identifiable, Sendable {
             .map { String(format: "%02x", $0) }.joined()
     }
 
-    var widget: WidgetProfile { WidgetProfile(id: id, title: title, isPrimary: isPrimary) }
+    private var appearanceKey: String { "appearance." + id }
+    var defaultSymbol: String { WidgetProfile.defaultSymbol(isPrimary: isPrimary) }
+    var widget: WidgetProfile { presentation(in: .standard) }
+
+    func presentation(in defaults: UserDefaults) -> WidgetProfile {
+        let saved = defaults.dictionary(forKey: appearanceKey)
+        return WidgetProfile(id: id, title: saved?["title"] as? String ?? title,
+                             isPrimary: isPrimary, customSymbol: saved?["symbol"] as? String)
+    }
+
+    func saveAppearance(title: String, symbol: String, in defaults: UserDefaults = .standard) {
+        var saved: [String: String] = [:]
+        let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !name.isEmpty && name != self.title { saved["title"] = name }
+        if symbol != defaultSymbol { saved["symbol"] = symbol }
+        if saved.isEmpty {
+            defaults.removeObject(forKey: appearanceKey)
+        } else {
+            defaults.set(saved, forKey: appearanceKey)
+        }
+    }
 }

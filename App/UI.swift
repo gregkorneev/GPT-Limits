@@ -40,7 +40,6 @@ struct GPTLimitsApp: App {
 }
 
 extension Profile {
-    var symbol: String { isPrimary ? "briefcase.fill" : "person.fill" }
     var tint: Color { isPrimary ? .blue : .purple }
 }
 
@@ -102,14 +101,15 @@ final class StatusItems {
         let period = defaults.bool(forKey: "showWeek") ? 10080 : 300
         for (item, profile) in zip(items, monitor.profiles) {
             guard let button = item.button else { continue }
+            let display = profile.widget
             let windows = monitor.data[profile]?.windows ?? []
             let limit = windows.first { $0.minutes == period } ?? windows.first
             let value = limit.map { "\($0.remaining)%" } ?? "…"
-            let title = defaults.bool(forKey: "compactLabels") ? "" : String(profile.title.prefix(16)) + " "
-            button.image = NSImage(systemSymbolName: profile.symbol, accessibilityDescription: profile.title)
+            let title = defaults.bool(forKey: "compactLabels") ? "" : String(display.title.prefix(16)) + " "
+            button.image = NSImage(systemSymbolName: display.symbol, accessibilityDescription: display.title)
             button.imagePosition = .imageLeading
             button.title = title + value + (monitor.errors[profile] == nil ? "" : "!")
-            button.toolTip = profile.title
+            button.toolTip = display.title
         }
     }
 
@@ -161,15 +161,16 @@ private struct ProfilePanel: View {
 
     var body: some View {
         let snapshot = monitor.data[profile]
+        let display = profile.widget
         let busy = monitor.busy.contains(profile)
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
-                Image(systemName: profile.symbol)
+                Image(systemName: display.symbol)
                     .font(.title3)
                     .frame(width: 40, height: 40)
                     .glassEffect(.regular.tint(profile.tint.opacity(0.25)), in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(profile.title).font(.title2.bold())
+                    Text(display.title).font(.title2.bold()).lineLimit(1).help(display.title)
                     if let snapshot {
                         HStack(spacing: 4) {
                             Text("Обновлено")

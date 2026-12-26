@@ -39,16 +39,26 @@ final class Monitor: ObservableObject {
             self.data = self.data.filter { found.contains($0.key) }
             self.errors = self.errors.filter { found.contains($0.key) }
             self.widgetErrors.removeAll()
-            do {
-                try Cache.publish(found.map(\.widget))
-                WidgetCenter.shared.reloadAllTimelines()
-            } catch {
-                self.widgetErrors = Set(found)
-            }
+            self.publishProfiles()
             for profile in found {
                 if self.data[profile] == nil { self.data[profile] = Cache.read(profile.widget) }
                 self.refresh(profile)
             }
+        }
+    }
+
+    func customize(_ profile: Profile, title: String, symbol: String) {
+        objectWillChange.send()
+        profile.saveAppearance(title: title, symbol: symbol)
+        publishProfiles()
+    }
+
+    private func publishProfiles() {
+        do {
+            try Cache.publish(profiles.map(\.widget))
+            WidgetCenter.shared.reloadAllTimelines()
+        } catch {
+            widgetErrors.formUnion(profiles)
         }
     }
 

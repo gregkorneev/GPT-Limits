@@ -75,7 +75,7 @@ private struct QuotaView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Label(entry.profile?.title ?? "GPT Limits", systemImage: entry.profile?.isPrimary == true ? "briefcase.fill" : "person.fill")
+            Label(entry.profile?.title ?? "GPT Limits", systemImage: entry.profile?.symbol ?? "person.fill")
                 .font(.headline)
                 .foregroundStyle(accent)
                 .widgetAccentable()

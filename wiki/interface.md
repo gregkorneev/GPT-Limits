@@ -9,3 +9,5 @@ Widget kind GPTLimits.profile uses SelectProfile and ProfileQuery for each insta
 Manual checks: compare both panels against their accounts, switch the preferred period, test light and dark modes, place both widget sizes and verify timestamps after a manual refresh.
 
 The dashboard is a single SwiftUI Window (id dashboard). Launch presents it. All profile panels can reopen it. Closing it leaves status items and shared Monitor alive. AppDelegate applies the persisted showDock policy at launch and DisplaySettings updates it immediately. LSUIElement keeps the default accessory launch free of a Dock icon.
+
+Click a Dashboard card heading to open ProfileEditor. Choose a preset or type an SF Symbols name validated by NSImage on this Mac. A blank title restores the discovered name. «По умолчанию» resets both fields when saved. Monitor.customize updates the dashboard, status item, panel and widget metadata without fetching limits.
