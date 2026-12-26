@@ -13,3 +13,5 @@ The dashboard is a single SwiftUI Window (id dashboard). Launch presents it. All
 Click a Dashboard card heading to open ProfileEditor. Choose a preset or type an SF Symbols name validated by NSImage on this Mac. A blank title restores the discovered name. «По умолчанию» resets both fields when saved. Monitor.customize updates the dashboard, status item and panel without fetching limits.
 
 MenuBarToggle stores visibility per Profile.menuBarKey in AppStorage (default true). StatusItems.update changes NSStatusItem.isVisible without changing button indices or polling. Hide the first profile and verify that the second opens its own panel. Hide both and reopen GPT Limits from Finder to restore them.
+
+The standard macOS About panel reads the author and GitHub profile link from App/Credits.rtf in the app bundle.
