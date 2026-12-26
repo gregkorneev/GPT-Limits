@@ -5,14 +5,8 @@
 Use macOS 26+ and Xcode 26+. The generated Xcode project is tracked. Edit project.yml then run xcodegen generate when targets, source membership or build settings change.
 
 - `scripts/test.sh` runs offline fixtures and validates wiki references.
-- `scripts/build.sh CODE_SIGNING_ALLOWED=NO` compiles the host and extension without installing.
-- `scripts/local.sh` applies ad hoc signatures to both products and opens the debug app. Quit the previous instance before rebuilding.
-- For a macOS team-prefixed App Group, sign in to Xcode and create an Apple Development identity. Quit the previous app. Run `DEVELOPMENT_TEAM=YOURTEAMID scripts/development.sh` with the local 10-character team ID. Xcode signs both targets in .build/development. The script checks both signatures and group identifiers before launching. Keep personal identifiers out of project.yml. Personal Team access still requires a live test. Confirm a refresh writes fresh snapshots and a widget displays them. See [Apple’s container guidance](https://developer.apple.com/documentation/xcode/accessing-app-group-containers).
-- `scripts/local.sh` substitutes the original group prefix for ad hoc builds. It cannot validate Apple Development signing.
-
-Check registration with `pluginkit -m -i com.gregkorneev.GPTLimits.Widgets`. Check Console under subsystem com.gregkorneev.GPTLimits for cache errors. Registration alone does not establish shared access. With ad hoc signing macOS can deny writes or reads. Verify actual widget data with development signing before distribution.
-
-Local verification on macOS with ad hoc signatures returned Cocoa error 513 for both cache writes. The menu bar continues to show live in-memory results.
+- `scripts/build.sh CODE_SIGNING_ALLOWED=NO` compiles the menu bar app without installing.
+- `scripts/local.sh` applies an ad hoc signature and opens the debug app. Quit the previous instance before rebuilding.
 
 ## App icon
 

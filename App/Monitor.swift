@@ -1,14 +1,10 @@
-import OSLog
 import SwiftUI
-import WidgetKit
 
 @MainActor
 final class Monitor: ObservableObject {
     @Published private(set) var data: [Profile: Snapshot] = [:]
     @Published private(set) var errors: [Profile: String] = [:]
-    @Published private(set) var widgetErrors: Set<Profile> = []
     @Published private(set) var busy: Set<Profile> = []
-    private let logger = Logger(subsystem: "com.gregkorneev.GPTLimits", category: "cache")
     private var polling: Task<Void, Never>?
 
     @Published private(set) var profiles: [Profile] = []
@@ -38,28 +34,13 @@ final class Monitor: ObservableObject {
             self.scanning = false
             self.data = self.data.filter { found.contains($0.key) }
             self.errors = self.errors.filter { found.contains($0.key) }
-            self.widgetErrors.removeAll()
-            self.publishProfiles()
-            for profile in found {
-                if self.data[profile] == nil { self.data[profile] = Cache.read(profile.widget) }
-                self.refresh(profile)
-            }
+            for profile in found { self.refresh(profile) }
         }
     }
 
     func customize(_ profile: Profile, title: String, symbol: String) {
         objectWillChange.send()
         profile.saveAppearance(title: title, symbol: symbol)
-        publishProfiles()
-    }
-
-    private func publishProfiles() {
-        do {
-            try Cache.publish(profiles.map(\.widget))
-            WidgetCenter.shared.reloadAllTimelines()
-        } catch {
-            widgetErrors.formUnion(profiles)
-        }
     }
 
     func addFolder() {
@@ -101,14 +82,6 @@ final class Monitor: ObservableObject {
                 guard profiles.contains(profile) else { return }
                 data[profile] = snapshot
                 errors[profile] = nil
-                do {
-                    try Cache.write(snapshot, for: profile.widget)
-                    if Cache.profiles().contains(profile.widget) { widgetErrors.remove(profile) }
-                    WidgetCenter.shared.reloadAllTimelines()
-                } catch {
-                    logger.error("Cache write failed: \((error as NSError).code, privacy: .public)")
-                    widgetErrors.insert(profile)
-                }
             } catch {
                 if profiles.contains(profile) { errors[profile] = error.localizedDescription }
             }

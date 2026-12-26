@@ -13,7 +13,7 @@ targets:
   GPTLimits:
     type: application
     platform: macOS
-    sources: [App, Shared]
+    sources: [App]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.gregkorneev.GPTLimits
@@ -21,25 +21,5 @@ targets:
         INFOPLIST_KEY_LSUIElement: YES
         INFOPLIST_KEY_CFBundleDisplayName: GPT Limits
         ENABLE_APP_SANDBOX: NO
-        CODE_SIGN_ENTITLEMENTS: App.entitlements
-    dependencies:
-      - target: LimitsWidgets
-        embed: true
     scheme:
       gatherCoverageData: false
-  LimitsWidgets:
-    type: app-extension
-    platform: macOS
-    sources: [Widget, Shared]
-    info:
-      path: WidgetInfo.plist
-      properties:
-        CFBundleShortVersionString: $(MARKETING_VERSION)
-        NSExtension:
-          NSExtensionPointIdentifier: com.apple.widgetkit-extension
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.gregkorneev.GPTLimits.Widgets
-        ENABLE_APP_SANDBOX: YES
-        CODE_SIGN_ENTITLEMENTS: Widget.entitlements
-        SKIP_INSTALL: YES

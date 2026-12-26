@@ -106,7 +106,7 @@ final class StatusItems {
         let period = defaults.bool(forKey: "showWeek") ? 10080 : 300
         for (item, profile) in zip(items, monitor.profiles) {
             guard let button = item.button else { continue }
-            let display = profile.widget
+            let display = profile.presentation()
             let windows = monitor.data[profile]?.windows ?? []
             let limit = windows.first { $0.minutes == period } ?? windows.first
             let value = limit.map { "\($0.remaining)%" } ?? "…"
@@ -166,7 +166,7 @@ private struct ProfilePanel: View {
 
     var body: some View {
         let snapshot = monitor.data[profile]
-        let display = profile.widget
+        let display = profile.presentation()
         let busy = monitor.busy.contains(profile)
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
@@ -195,11 +195,6 @@ private struct ProfilePanel: View {
                 .disabled(busy)
                 .buttonStyle(.glass)
                 .help("Обновить лимиты")
-            }
-
-            if monitor.widgetErrors.contains(profile) {
-                Label("Виджет без данных. Нет доступа к общему хранилищу.", systemImage: "square.grid.2x2")
-                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
 
             if let error = monitor.errors[profile] {

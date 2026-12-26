@@ -90,7 +90,7 @@ struct Dashboard: View {
     }
 
     private func account(_ profile: Profile) -> some View {
-        let display = profile.widget
+        let display = profile.presentation()
         let snapshot = monitor.data[profile]
         return VStack(alignment: .leading, spacing: 18) {
             HStack {
@@ -164,7 +164,7 @@ private struct ProfileEditor: View {
     init(profile: Profile, save: @escaping (String, String) -> Void) {
         self.profile = profile
         self.save = save
-        let display = profile.widget
+        let display = profile.presentation()
         _title = State(initialValue: display.title)
         _symbol = State(initialValue: display.symbol)
     }

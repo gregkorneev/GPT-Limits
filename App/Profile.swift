@@ -1,6 +1,11 @@
 import Foundation
 import CryptoKit
 
+struct ProfileAppearance: Equatable {
+    let title: String
+    let symbol: String
+}
+
 struct Profile: Hashable, Identifiable, Sendable {
     let title: String
     let home: URL
@@ -14,13 +19,12 @@ struct Profile: Hashable, Identifiable, Sendable {
     }
 
     private var appearanceKey: String { "appearance." + id }
-    var defaultSymbol: String { WidgetProfile.defaultSymbol(isPrimary: isPrimary) }
-    var widget: WidgetProfile { presentation(in: .standard) }
+    var defaultSymbol: String { isPrimary ? "briefcase.fill" : "person.fill" }
 
-    func presentation(in defaults: UserDefaults) -> WidgetProfile {
+    func presentation(in defaults: UserDefaults = .standard) -> ProfileAppearance {
         let saved = defaults.dictionary(forKey: appearanceKey)
-        return WidgetProfile(id: id, title: saved?["title"] as? String ?? title,
-                             isPrimary: isPrimary, customSymbol: saved?["symbol"] as? String)
+        return ProfileAppearance(title: saved?["title"] as? String ?? title,
+                                 symbol: saved?["symbol"] as? String ?? defaultSymbol)
     }
 
     func saveAppearance(title: String, symbol: String, in defaults: UserDefaults = .standard) {
