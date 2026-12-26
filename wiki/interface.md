@@ -9,3 +9,5 @@ Manual checks: compare both panels against their accounts, switch the preferred 
 The dashboard is a single SwiftUI Window (id dashboard). Launch presents it. All profile panels can reopen it. Closing it leaves status items and shared Monitor alive. AppDelegate.dashboardOpen keeps the Dock icon visible while the dashboard is open, including when minimized. AppDelegate.updateDock uses showDock after closing the window. DisplaySettings controls this background preference.
 
 Click a Dashboard card heading to open ProfileEditor. Choose a preset or type an SF Symbols name validated by NSImage on this Mac. A blank title restores the discovered name. «По умолчанию» resets both fields when saved. Monitor.customize updates the dashboard, status item and panel without fetching limits.
+
+MenuBarToggle stores visibility per Profile.menuBarKey in AppStorage (default true). StatusItems.update changes NSStatusItem.isVisible without changing button indices or polling. Hide the first profile and verify that the second opens its own panel. Hide both and reopen GPT Limits from Finder to restore them.

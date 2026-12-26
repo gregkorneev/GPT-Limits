@@ -122,6 +122,7 @@ struct Dashboard: View {
                     .menuStyle(.borderlessButton)
                     .fixedSize()
                 }
+                MenuBarToggle(profile: profile, title: display.title)
             }
             Divider()
             if let error = monitor.errors[profile] {
@@ -220,5 +221,24 @@ private struct ProfileEditor: View {
         }
         .padding(24)
         .frame(width: 420)
+    }
+}
+
+private struct MenuBarToggle: View {
+    let title: String
+    @AppStorage private var visible: Bool
+
+    init(profile: Profile, title: String) {
+        self.title = title
+        _visible = AppStorage(wrappedValue: true, profile.menuBarKey)
+    }
+
+    var body: some View {
+        Toggle("Показывать \(title) в строке меню", isOn: $visible)
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            .labelsHidden()
+            .fixedSize()
+            .help(visible ? "Скрыть из строки меню" : "Показать в строке меню")
     }
 }

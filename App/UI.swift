@@ -105,7 +105,12 @@ final class StatusItems {
         let defaults = UserDefaults.standard
         let period = defaults.bool(forKey: "showWeek") ? 10080 : 300
         for (item, profile) in zip(items, monitor.profiles) {
-            guard let button = item.button else { continue }
+            let visible = defaults.object(forKey: profile.menuBarKey) as? Bool ?? true
+            if item.isVisible != visible {
+                if !visible && current == item.button?.tag { panel.performClose(nil) }
+                item.isVisible = visible
+            }
+            guard visible, let button = item.button else { continue }
             let display = profile.presentation()
             let windows = monitor.data[profile]?.windows ?? []
             let limit = windows.first { $0.minutes == period } ?? windows.first

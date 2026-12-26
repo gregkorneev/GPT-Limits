@@ -18,6 +18,7 @@ struct Profile: Hashable, Identifiable, Sendable {
             .map { String(format: "%02x", $0) }.joined()
     }
 
+    var menuBarKey: String { "menuBarVisible." + id }
     private var appearanceKey: String { "appearance." + id }
     var defaultSymbol: String { isPrimary ? "briefcase.fill" : "person.fill" }
 
