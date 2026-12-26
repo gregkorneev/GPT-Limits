@@ -5,13 +5,16 @@ import Combine
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let status = StatusItems()
 
-    func applicationDidFinishLaunching(_ notification: Notification) {
-        Self.updateDock(UserDefaults.standard.bool(forKey: "showDock"))
+    var dashboardOpen = false {
+        didSet { updateDock() }
     }
 
-    static func updateDock(_ visible: Bool) {
-        NSApp.setActivationPolicy(visible ? .regular : .accessory)
-        NSApp.activate(ignoringOtherApps: true)
+    func updateDock() {
+        let visible = dashboardOpen || UserDefaults.standard.bool(forKey: "showDock")
+        let policy: NSApplication.ActivationPolicy = visible ? .regular : .accessory
+        guard NSApp.activationPolicy() != policy else { return }
+        NSApp.setActivationPolicy(policy)
+        if dashboardOpen { NSApp.activate(ignoringOtherApps: true) }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
@@ -25,6 +28,8 @@ struct GPTLimitsApp: App {
     var body: some Scene {
         Window("GPT Limits", id: "dashboard") {
             MainContent(monitor: monitor, status: delegate.status)
+                .onAppear { delegate.dashboardOpen = true }
+                .onDisappear { delegate.dashboardOpen = false }
         }
         .defaultSize(width: 760, height: 460)
         .windowResizability(.contentMinSize)
@@ -33,7 +38,7 @@ struct GPTLimitsApp: App {
         .keyboardShortcut("1", modifiers: .command)
 
         Settings {
-            DisplaySettings()
+            DisplaySettings(updateDock: delegate.updateDock)
         }
         .windowResizability(.contentSize)
     }
@@ -296,6 +301,7 @@ struct LimitRow: View {
 }
 
 private struct DisplaySettings: View {
+    let updateDock: () -> Void
     @AppStorage("showDock") private var showDock = false
     @AppStorage("compactLabels") private var compact = false
     @AppStorage("showWeek") private var showWeek = false
@@ -303,8 +309,8 @@ private struct DisplaySettings: View {
     var body: some View {
         Form {
             Section("Приложение") {
-                Toggle("Показывать значок в Dock", isOn: $showDock)
-                    .onChange(of: showDock) { _, visible in AppDelegate.updateDock(visible) }
+                Toggle("Оставлять значок в Dock после закрытия окна", isOn: $showDock)
+                    .onChange(of: showDock) { updateDock() }
             }
             Section("Строка меню") {
                 Toggle("Скрыть названия профилей", isOn: $compact)
