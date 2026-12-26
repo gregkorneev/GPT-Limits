@@ -1,4 +1,5 @@
 import Foundation
+import Security
 
 struct WidgetProfile: Codable, Hashable, Sendable, Identifiable {
     let id: String
@@ -21,11 +22,21 @@ struct LimitWindow: Codable, Sendable {
 }
 
 enum Cache {
-    static let group = "group.com.gregkorneev.GPTLimits"
-    private static var index: URL? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)?
-            .appendingPathComponent("profiles.json")
+    // Read the same group Xcode signed into each process, without storing a team ID.
+    private static let group: String? = {
+        guard let task = SecTaskCreateFromSelf(nil),
+              let groups = SecTaskCopyValueForEntitlement(
+                task, "com.apple.security.application-groups" as CFString, nil
+              ) as? [String] else { return nil }
+        return groups.first { $0.hasSuffix(".com.gregkorneev.GPTLimits") }
+    }()
+
+    private static var container: URL? {
+        guard let group else { return nil }
+        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
     }
+
+    private static var index: URL? { container?.appendingPathComponent("profiles.json") }
 
     static func profiles() -> [WidgetProfile] {
         guard let index, let data = try? Data(contentsOf: index) else { return [] }
@@ -38,8 +49,7 @@ enum Cache {
     }
 
     private static func file(_ profile: WidgetProfile) -> URL? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)?
-            .appendingPathComponent("\(profile.id).json")
+        container?.appendingPathComponent("\(profile.id).json")
     }
 
     static func read(_ profile: WidgetProfile) -> Snapshot? {

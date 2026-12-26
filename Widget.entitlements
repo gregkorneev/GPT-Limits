@@ -6,7 +6,7 @@
 	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.com.gregkorneev.GPTLimits</string>
+		<string>$(DEVELOPMENT_TEAM).com.gregkorneev.GPTLimits</string>
 	</array>
 </dict>
 </plist>
