@@ -67,12 +67,10 @@ final class StatusItems {
     private var subscriptions = Set<AnyCancellable>()
     private let panel = NSPopover()
     private var showDashboard: () -> Void = {}
-    private var showSettings: () -> Void = {}
     private weak var monitor: Monitor?
 
-    func attach(_ monitor: Monitor, dashboard: @escaping () -> Void, settings: @escaping () -> Void) {
+    func attach(_ monitor: Monitor, dashboard: @escaping () -> Void) {
         showDashboard = dashboard
-        showSettings = settings
         guard self.monitor !== monitor else { return }
         self.monitor = monitor
         monitor.$profiles.sink { [weak self] profiles in
@@ -133,8 +131,7 @@ final class StatusItems {
         guard monitor.profiles.indices.contains(sender.tag) else { showDashboard(); return }
         current = sender.tag
         let view = ProfilePanel(profile: monitor.profiles[sender.tag], monitor: monitor,
-            dashboard: { [weak self] in self?.panel.performClose(nil); self?.showDashboard() },
-            settings: { [weak self] in self?.panel.performClose(nil); self?.showSettings() })
+            dashboard: { [weak self] in self?.panel.performClose(nil); self?.showDashboard() })
         panel.behavior = .transient
         panel.contentViewController = NSHostingController(rootView: view)
         panel.show(relativeTo: sender.bounds, of: sender, preferredEdge: .minY)
@@ -145,19 +142,15 @@ final class StatusItems {
 
 private struct MainContent: View {
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.openSettings) private var openSettings
     let monitor: Monitor
     let status: StatusItems
 
     var body: some View {
         Dashboard(monitor: monitor).onAppear {
-            status.attach(monitor, dashboard: { [openWindow] in
+            status.attach(monitor) { [openWindow] in
                 NSApp.activate(ignoringOtherApps: true)
                 openWindow(id: "dashboard")
-            }, settings: { [openSettings] in
-                NSApp.activate(ignoringOtherApps: true)
-                openSettings()
-            })
+            }
         }
     }
 }
@@ -166,7 +159,7 @@ private struct ProfilePanel: View {
     let profile: Profile
     @ObservedObject var monitor: Monitor
     let dashboard: () -> Void
-    let settings: () -> Void
+    @AppStorage("compactLabels") private var compact = false
     @State private var launchError = false
 
     var body: some View {
@@ -251,12 +244,15 @@ private struct ProfilePanel: View {
                     .buttonStyle(.glassProminent)
                     .tint(profile.tint)
                     .disabled(monitor.isCustom(profile))
+                    let action = compact ? "Показать названия профилей" : "Скрыть названия профилей"
                     Button {
-                        settings()
+                        compact.toggle()
                     } label: {
-                        Image(systemName: "gearshape")
+                        Image(systemName: compact ? "eye" : "eye.slash")
+                            .frame(width: 18)
                     }
-                    .help("Настройки")
+                    .accessibilityLabel(action)
+                    .help(action)
                     Button {
                         NSApp.terminate(nil)
                     } label: {

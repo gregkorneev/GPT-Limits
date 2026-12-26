@@ -2,7 +2,7 @@
 
 [Agent index](index.md)
 
-GPTLimitsApp owns one Monitor. AppDelegate retains StatusItems, which creates an NSStatusItem per profile and one dashboard shortcut when empty. StatusItems.update prefers 300 or 10080 minutes according to showWeek and falls back to the first available window. compactLabels controls names. A trailing ! means refresh failed. ProfilePanel uses SwiftUI glassEffect, GlassEffectContainer and glass buttons. System accessibility settings govern transparency.
+GPTLimitsApp owns one Monitor. AppDelegate retains StatusItems, which creates an NSStatusItem per profile and one dashboard shortcut when empty. StatusItems.update prefers 300 or 10080 minutes according to showWeek and falls back to the first available window. The eye button in ProfilePanel and the toggle in DisplaySettings share compactLabels. Both change all menu bar labels without hiding icons or percentages. A trailing ! means refresh failed. ProfilePanel uses SwiftUI glassEffect, GlassEffectContainer and glass buttons. System accessibility settings govern transparency.
 
 ProfilePanel and Dashboard both call Monitor.refreshAll. Both refresh buttons stay disabled until the last request finishes. Menu bar visibility does not affect refresh.
 
